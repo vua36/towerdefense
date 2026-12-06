@@ -45,6 +45,7 @@
       position: fixed;
       inset: 0;
       z-index: 1;
+      pointer-events: auto;
     }
     canvas {
       display: block;
@@ -64,7 +65,7 @@
       pointer-events: auto;
     }
 
-    .btn, .card-btn, .dock-tab {
+    button, .btn, .card-btn, .dock-tab {
       pointer-events: auto;
       touch-action: manipulation;
       cursor: pointer;
@@ -97,18 +98,18 @@
     .btn-success { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #4ade80; color: #fff; }
     .btn-success:hover:not(:disabled) { background: linear-gradient(180deg, #22c55e, #16a34a); }
     .btn-toggle-on { background: linear-gradient(180deg, #0f766e, #115e59); border-color: #2dd4bf; color: #ccfbf1; }
-    .hidden { display: none !important; }
+    .hidden { display: none !important; pointer-events: none !important; }
 
     /* Main Menu Overlay */
     #main-menu {
       position: fixed;
       inset: 0;
-      z-index: 30;
+      z-index: 100;
       pointer-events: auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(10, 18, 30, 0.45), rgba(5, 9, 15, 0.88));
+      background: radial-gradient(circle at center, rgba(10, 18, 30, 0.42), rgba(5, 9, 15, 0.86));
       padding: 16px;
     }
     .menu-card { width: 100%; max-width: 450px; padding: 26px 24px; text-align: center; }
@@ -136,7 +137,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      z-index: 40;
+      z-index: 200;
       pointer-events: auto;
       background: rgba(4, 8, 14, 0.78);
       display: flex;
@@ -170,7 +171,7 @@
     #hud {
       position: fixed;
       inset: 0;
-      z-index: 10;
+      z-index: 20;
       pointer-events: none;
     }
 
@@ -224,7 +225,7 @@
       align-items: center;
       gap: 6px;
       pointer-events: none;
-      z-index: 14;
+      z-index: 24;
     }
 
     #prep-banner {
@@ -271,7 +272,7 @@
       padding: 8px 12px;
       text-align: center;
       border-color: rgba(239, 68, 68, 0.6);
-      pointer-events: none;
+      pointer-events: auto;
     }
     #boss-name { font-size: 12px; font-weight: 800; color: #fca5a5; letter-spacing: 0.8px; margin-bottom: 5px; }
     .boss-track { width: 100%; height: 9px; background: #1f2937; border-radius: 5px; overflow: hidden; }
@@ -305,6 +306,19 @@
     }
     #alert-banner.show { opacity: 1; transform: translateY(0); }
 
+    /* Wave Preview (Desktop Left) */
+    #wave-preview {
+      position: fixed;
+      left: 10px;
+      top: calc(64px + var(--safe-top));
+      max-width: 220px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      pointer-events: auto;
+    }
+    #wave-preview h4 { margin: 0 0 4px; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+
     /* 3. Inspector Panel */
     #inspector {
       position: fixed;
@@ -312,7 +326,7 @@
       top: calc(64px + var(--safe-top));
       width: 268px;
       padding: 13px;
-      z-index: 18;
+      z-index: 28;
       pointer-events: auto;
     }
     .insp-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
@@ -338,7 +352,7 @@
       align-items: center;
       gap: 8px;
       pointer-events: none;
-      z-index: 16;
+      z-index: 26;
     }
 
     #dock-tray {
@@ -411,6 +425,7 @@
 
     /* Mobile Responsive Overrides */
     @media (max-width: 768px) {
+      #wave-preview { display: none; }
       .stats-strip { gap: 7px; padding: 5px 8px; width: 100%; justify-content: space-between; }
       .controls-strip { width: 100%; justify-content: space-between; }
       .wave-action-wrap { top: calc(96px + var(--safe-top)); }
@@ -452,7 +467,7 @@
       <div class="menu-tag">Tactical 3D Tower Defense</div>
       <h1 class="menu-title">FORTRESS COMMAND</h1>
       <p class="menu-desc">
-        Xây dựng mạng lưới pháo đài 3D, điều quân đánh chặn thông minh và bảo vệ Căn Cứ Hẻm Núi Thiết Giáp (Iron Canyon).
+        Xây dựng mạng lưới pháo đài 3D, điều quân đánh chặn thông minh và bảo vệ Căn Cứ trước Cổng Lãnh Địa Sukuna tại Thung Lũng Tận Cùng.
       </p>
       <div class="menu-medals-bar">🎖️ Huy chương chỉ huy: <span id="menu-medals">0</span></div>
       <div class="menu-actions">
@@ -528,7 +543,7 @@
         <li><strong>Giai đoạn chuẩn bị:</strong> Khi vào trận, quái chưa xuất hiện. Theo dõi <strong>mũi tên chỉ đường 3D</strong>, xây pháo, triệu hồi quân rồi nhấn <strong>⚔️ BẮT ĐẦU TRẬN</strong>.</li>
         <li><strong>Xây pháo & Quân đội:</strong> Nhấn vào 3 mục thu gọn ở đáy màn hình (<strong>🛡️ Công Trình</strong>, <strong>🪖 Quân Đội</strong>, <strong>⚡ Kỹ Năng</strong>) để mở khay chọn.</li>
         <li><strong>AI Quân Đội thông minh:</strong> Quân triệu hồi tự động hành quân ra chốt chặn trên đường chính, chủ động lao ra đánh chặn địch trong tầm và quay về vị trí. Chạm vào lính để điều quân hoặc tập kết toàn quân.</li>
-        <li><strong>Qua màn & Tự động:</strong> Hết đợt sẽ có nút <strong>▶ Qua Màn Mới</strong>, đếm ngược <strong>10 giây</strong> và nút <strong>🔄 Tự động qua màn: BẬT/TẮT</strong>.</li>
+        <li><strong>Qua màn & Tự động:</strong> Hết đợt sẽ có nút <strong>▶ Qua Màn Mới</strong>, đếm ngược <strong>10 giây</strong> và nút <strong>🔄 Tự động: BẬT/TẮT</strong>.</li>
         <li><strong>Camera siêu mượt:</strong>
           <br>• <strong>Điện thoại:</strong> Kéo 1 ngón để <em>di chuyển bản đồ</em>, 2 ngón để <em>zoom & xoay 3D</em>.
           <br>• <strong>Máy tính:</strong> Kéo chuột trái để <em>di chuyển bản đồ</em>, kéo chuột phải để <em>xoay 3D</em>, cuộn chuột để <em>zoom</em>, phím <strong>WASD</strong> trượt mượt.
@@ -589,6 +604,9 @@
         <button id="btn-menu-ingame" class="btn" type="button" title="Về Menu">☰</button>
       </div>
     </div>
+
+    <!-- Wave Scout Preview (Desktop) -->
+    <div id="wave-preview" class="panel"></div>
 
     <!-- Center-Top Dedicated Wave / Boss / Mode Slot -->
     <div class="wave-action-wrap">
@@ -666,6 +684,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+    // Safe DOM helpers so a missing element never causes a runtime crash
     const $ = id => document.getElementById(id);
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
 
@@ -779,7 +798,7 @@
        ========================================================================= */
     class SaveManager {
       constructor() {
-        this.key = 'fortress_command_save_v3';
+        this.key = 'fortress_command_save_v4';
         this.data = this.load();
       }
       getDefault() {
@@ -843,13 +862,13 @@
         const bufferSize = this.ctx.sampleRate * 2;
         const buf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buf.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.32;
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.3;
         const noise = this.ctx.createBufferSource();
         noise.buffer = buf;
         noise.loop = true;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 240;
+        filter.frequency.value = 260;
         this.ambGain = this.ctx.createGain();
         this.ambGain.gain.value = this.ambVol * 0.12;
         noise.connect(filter).connect(this.ambGain).connect(this.ctx.destination);
@@ -955,18 +974,18 @@
         const c = document.createElement('canvas');
         c.width = 512; c.height = 512;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#4a5539';
+        ctx.fillStyle = '#4a5a3a';
         ctx.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 420; i++) {
+        for (let i = 0; i < 400; i++) {
           const x = Math.random() * 512, y = Math.random() * 512;
           const r = 10 + Math.random() * 34;
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(88, 102, 62, 0.22)' : 'rgba(66, 58, 42, 0.2)';
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(88, 112, 62, 0.22)' : 'rgba(66, 58, 42, 0.2)';
           ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         }
         const img = ctx.getImageData(0, 0, 512, 512);
         const d = img.data;
         for (let i = 0; i < d.length; i += 4) {
-          const n = (Math.random() - 0.5) * 22;
+          const n = (Math.random() - 0.5) * 20;
           d[i] = Math.min(255, Math.max(0, d[i] + n));
           d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
           d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
@@ -988,7 +1007,7 @@
         ctx.fillStyle = '#5c554c';
         ctx.fillRect(0, 0, 26, 256);
         ctx.fillRect(230, 0, 26, 256);
-        for (let i = 0; i < 1800; i++) {
+        for (let i = 0; i < 1600; i++) {
           const v = 50 + Math.floor(Math.random() * 40);
           ctx.fillStyle = `rgba(${v},${v},${v},0.28)`;
           ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
@@ -1047,9 +1066,111 @@
         tex.repeat.set(repeat, repeat);
         tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
+      },
+
+      makeMossStoneTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#6c776b';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 180; i++) {
+          ctx.fillStyle = Math.random() > 0.45 ? 'rgba(72, 102, 66, 0.34)' : 'rgba(56, 62, 58, 0.28)';
+          ctx.beginPath();
+          ctx.arc(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(28, 34, 30, 0.32)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 24; i++) {
+          ctx.beginPath();
+          const x = Math.random() * 256, y = Math.random() * 256;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + (Math.random() - 0.5) * 45, y + (Math.random() - 0.5) * 45);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      makeWaterfallTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 256, 0);
+        grad.addColorStop(0, '#5eead4');
+        grad.addColorStop(0.2, '#bae6fd');
+        grad.addColorStop(0.5, '#f0f9ff');
+        grad.addColorStop(0.8, '#bae6fd');
+        grad.addColorStop(1, '#5eead4');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 512);
+        for (let i = 0; i < 160; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 512;
+          const h = 35 + Math.random() * 95;
+          const w = 2 + Math.random() * 6;
+          ctx.fillStyle = Math.random() > 0.35 ? 'rgba(255,255,255,0.72)' : 'rgba(56,189,248,0.42)';
+          ctx.fillRect(x, y, w, h);
+          if (y + h > 512) ctx.fillRect(x, y - 512, w, h);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 2);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      makeWaterTexture(baseHex = '#0ea5e9', streakColor = 'rgba(224,242,254,0.34)') {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = streakColor;
+          ctx.beginPath();
+          ctx.ellipse(Math.random() * 256, Math.random() * 256, 12 + Math.random() * 26, 2 + Math.random() * 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 3);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      makePortalTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+        g.addColorStop(0, '#050205');
+        g.addColorStop(0.42, '#450a0a');
+        g.addColorStop(0.75, '#dc2626');
+        g.addColorStop(1, '#090204');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.translate(128, 128);
+        for (let i = 0; i < 14; i++) {
+          ctx.rotate((Math.PI * 2) / 14);
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(248, 113, 113, 0.75)' : 'rgba(153, 27, 27, 0.65)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.quadraticCurveTo(64, 32, 118, 6);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
       }
     };
 
+    // Single SharedMaterials definition
     const SharedMaterials = {
       init() {
         this.ground = new THREE.MeshStandardMaterial({ map: TextureFactory.makeTerrainTexture(), roughness: 0.92, metalness: 0.04 });
@@ -1061,6 +1182,8 @@
         this.brass = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.82 });
         this.rock = new THREE.MeshStandardMaterial({ map: TextureFactory.makeMetalTexture(0x574c42, 42, 2), roughness: 0.95, metalness: 0.04 });
         this.rockDark = new THREE.MeshStandardMaterial({ color: 0x3f3730, roughness: 0.95, metalness: 0.05 });
+        this.mossStone = new THREE.MeshStandardMaterial({ map: TextureFactory.makeMossStoneTexture(), roughness: 0.9, metalness: 0.06 });
+        this.mossStoneDark = new THREE.MeshStandardMaterial({ color: 0x485249, roughness: 0.92, metalness: 0.05 });
         this.sandbag = new THREE.MeshStandardMaterial({ color: 0x8f7e63, roughness: 0.95, metalness: 0.02 });
         this.wood = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
         this.foliage = new THREE.MeshStandardMaterial({ color: 0x2a4d2c, roughness: 0.86 });
@@ -1069,6 +1192,23 @@
         this.glowRed = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.6, roughness: 0.2 });
         this.glowAmber = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 1.4, roughness: 0.25 });
         this.rotorDisc = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
+
+        // Sukuna Malevolent Shrine Materials
+        this.shrineCrimson = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x450a0a, emissiveIntensity: 0.65, roughness: 0.42, metalness: 0.2 });
+        this.shrineTile = new THREE.MeshStandardMaterial({ color: 0x17171c, roughness: 0.62, metalness: 0.35 });
+        this.shrineUnderGlow = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.45, roughness: 0.3 });
+        this.bone = new THREE.MeshStandardMaterial({ color: 0xe5e0d5, roughness: 0.72, metalness: 0.08 });
+        this.boneDark = new THREE.MeshStandardMaterial({ color: 0x9c9284, roughness: 0.8, metalness: 0.08 });
+        this.shrinePoolTex = TextureFactory.makeWaterTexture('#0b1824', 'rgba(220,38,38,0.28)');
+        this.shrinePool = new THREE.MeshStandardMaterial({ map: this.shrinePoolTex, roughness: 0.16, metalness: 0.68, emissive: 0x160a14, emissiveIntensity: 0.5 });
+        this.portalTex = TextureFactory.makePortalTexture();
+        this.portalMat = new THREE.MeshBasicMaterial({ map: this.portalTex, side: THREE.DoubleSide });
+
+        // Final Valley Waterfall & River Materials
+        this.waterfallTex = TextureFactory.makeWaterfallTexture();
+        this.waterfallMat = new THREE.MeshBasicMaterial({ map: this.waterfallTex, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
+        this.riverTex = TextureFactory.makeWaterTexture('#0e7490', 'rgba(186,230,253,0.42)');
+        this.riverMat = new THREE.MeshStandardMaterial({ map: this.riverTex, roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.92 });
       }
     };
 
@@ -1149,6 +1289,238 @@
         g.add(radarGroup);
 
         g.userData = { radar: radarGroup, core };
+        return g;
+      },
+
+      buildSukunaShrine() {
+        const g = new THREE.Group();
+
+        // Dark reflective domain water pool
+        const pool = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 0.14, 32), SharedMaterials.shrinePool);
+        pool.position.y = 0.05;
+        pool.receiveShadow = true;
+        g.add(pool);
+
+        const mistRing = new THREE.Mesh(
+          new THREE.RingGeometry(5.6, 7.5, 32),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+        );
+        mistRing.rotation.x = -Math.PI / 2;
+        mistRing.position.y = 0.14;
+        g.add(mistRing);
+
+        // Stepped weathered obsidian base
+        const step1 = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.55, 7.6), SharedMaterials.shrineTile);
+        step1.position.y = 0.32; step1.castShadow = true; step1.receiveShadow = true;
+        const step2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.5, 6.4), SharedMaterials.shrineTile);
+        step2.position.y = 0.82; step2.castShadow = true; step2.receiveShadow = true;
+        g.add(step1, step2);
+
+        // 4 Thick Vermilion-Red Pillars with dark gold collars
+        const pillarCoords = [[-2.0, -2.5], [2.0, -2.5], [-2.0, 2.5], [2.0, 2.5]];
+        pillarCoords.forEach(([px, pz]) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.6, 10), SharedMaterials.shrineCrimson);
+          p.position.set(px, 3.35, pz); p.castShadow = true;
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.36, 8), SharedMaterials.brass);
+          collar.position.set(px, 1.25, pz);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.92), SharedMaterials.shrineCrimson);
+          cap.position.set(px, 5.65, pz);
+          g.add(p, collar, cap);
+        });
+
+        // Crossbeams & fiery glowing underside
+        const beamFront = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.55, 6.2), SharedMaterials.shrineCrimson);
+        beamFront.position.set(2.0, 5.45, 0);
+        const beamBack = beamFront.clone(); beamBack.position.x = -2.0;
+        const underGlow = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.2, 6.2), SharedMaterials.shrineUnderGlow);
+        underGlow.position.set(0, 5.75, 0);
+        g.add(beamFront, beamBack, underGlow);
+
+        // 2-Tier Curved Japanese Pagoda Roof
+        const roof1 = new THREE.Mesh(new THREE.ConeGeometry(5.6, 1.85, 4), SharedMaterials.shrineTile);
+        roof1.rotation.y = Math.PI / 4;
+        roof1.scale.set(1.0, 1.0, 1.22);
+        roof1.position.y = 6.75; roof1.castShadow = true;
+        const roof1Trim = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.24, 8.2), SharedMaterials.shrineCrimson);
+        roof1Trim.position.y = 5.9;
+
+        const roof2 = new THREE.Mesh(new THREE.ConeGeometry(4.1, 1.9, 4), SharedMaterials.shrineTile);
+        roof2.rotation.y = Math.PI / 4;
+        roof2.scale.set(1.0, 1.0, 1.18);
+        roof2.position.y = 8.4; roof2.castShadow = true;
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 4.4), SharedMaterials.shrineCrimson);
+        ridge.position.y = 9.35;
+        g.add(roof1, roof1Trim, roof2, ridge);
+
+        // Demon Skull Emblem under roof peak facing +X
+        const emblem = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), SharedMaterials.glowCyan);
+        emblem.scale.set(0.6, 1.0, 1.15);
+        emblem.position.set(2.5, 7.65, 0);
+        g.add(emblem);
+
+        // 8 Curved Bone/Horn Spires arching upward along the roof crest (built with standard Cone/Cylinder segments)
+        const hornSpecs = [
+          [-1.5, -3.1, -0.35], [-1.5, 3.1, 0.35],
+          [-1.8, -2.1, -0.22], [-1.8, 2.1, 0.22],
+          [-2.0, -1.0, -0.1],  [-2.0, 1.0, 0.1],
+          [-0.6, -3.7, -0.45], [-0.6, 3.7, 0.45]
+        ];
+        hornSpecs.forEach(([hx, hz, tilt]) => {
+          const hornGrp = new THREE.Group();
+          hornGrp.position.set(hx, 6.2, hz);
+          hornGrp.rotation.x = tilt;
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 3.2, 7), SharedMaterials.boneDark);
+          lower.position.set(-0.4, 1.4, 0);
+          lower.rotation.z = 0.25;
+          const upper = new THREE.Mesh(new THREE.ConeGeometry(0.24, 3.4, 7), SharedMaterials.bone);
+          upper.position.set(-0.15, 4.3, 0);
+          upper.rotation.z = -0.32;
+          hornGrp.add(lower, upper);
+          g.add(hornGrp);
+        });
+
+        // Swirling Crimson-Black Portal Core inside Demon Mouth
+        const portal = new THREE.Mesh(new THREE.CircleGeometry(2.15, 24), SharedMaterials.portalMat);
+        portal.rotation.y = Math.PI / 2;
+        portal.position.set(1.75, 3.15, 0);
+        g.add(portal);
+
+        // Upper & Lower Jaws with sharp white fangs
+        for (let i = -3; i <= 3; i++) {
+          const zOff = i * 0.56;
+          const archY = Math.cos((i / 3.4) * (Math.PI / 2)) * 0.45;
+          const upperFang = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.72 + (Math.abs(i) === 2 ? 0.25 : 0), 5), SharedMaterials.bone);
+          upperFang.rotation.x = Math.PI;
+          upperFang.position.set(2.05, 4.7 + archY, zOff);
+          const lowerFang = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.58 + (Math.abs(i) === 2 ? 0.2 : 0), 5), SharedMaterials.bone);
+          lowerFang.position.set(2.05, 1.38 - archY * 0.3, zOff);
+          g.add(upperFang, lowerFang);
+        }
+
+        // Flanking Skull Clusters
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          if (Math.abs(Math.cos(ang) - 1) < 0.25 && Math.abs(Math.sin(ang)) < 0.45) continue;
+          const r = 3.2 + (i % 2) * 0.85;
+          const skull = new THREE.Mesh(new THREE.SphereGeometry(0.28 + (i % 3) * 0.05, 7, 7), SharedMaterials.bone);
+          skull.scale.set(1, 0.88, 1.1);
+          skull.position.set(Math.cos(ang) * r, 0.32, Math.sin(ang) * r);
+          g.add(skull);
+        }
+
+        // Hovering Crimson Miasma Clouds
+        const cloudGroup = new THREE.Group();
+        cloudGroup.position.set(-0.5, 11.4, 0);
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.42 });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 + (i % 2) * 0.6, 1), cloudMat);
+          puff.scale.set(1.5, 0.45, 1.4);
+          puff.position.set(Math.cos(a) * 3.2, (i % 2) * 0.6, Math.sin(a) * 3.6);
+          cloudGroup.add(puff);
+        }
+        g.add(cloudGroup);
+
+        // Pulsing Crimson PointLight
+        const redLight = new THREE.PointLight(0xff2a2a, 18, 24, 1.4);
+        redLight.position.set(2.4, 4.2, 0);
+        g.add(redLight);
+
+        // Rising Red Cursed Embers
+        const embers = [];
+        const emberGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+        const emberMat = new THREE.MeshBasicMaterial({ color: 0xff5533 });
+        for (let i = 0; i < 18; i++) {
+          const em = new THREE.Mesh(emberGeo, emberMat);
+          em.position.set((Math.random() - 0.5) * 6, 0.5 + Math.random() * 10, (Math.random() - 0.5) * 7);
+          em.userData = { speed: 1.4 + Math.random() * 2.2, phase: Math.random() * Math.PI * 2 };
+          g.add(em);
+          embers.push(em);
+        }
+
+        g.userData = { portal, redLight, cloudGroup, embers, mistRing };
+        return g;
+      },
+
+      buildValleyStatue(side = 'left') {
+        const g = new THREE.Group();
+        const isLeft = side === 'left';
+        const stone = SharedMaterials.mossStone;
+        const dark = SharedMaterials.mossStoneDark;
+
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.8, 2.2, 8), dark);
+        ped.position.y = 1.1; ped.castShadow = true; ped.receiveShadow = true;
+        g.add(ped);
+
+        const robeLower = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.0, 6.2, 8), stone);
+        robeLower.position.y = 5.2; robeLower.castShadow = true; robeLower.receiveShadow = true;
+        g.add(robeLower);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(3.8, 5.4, 2.6), stone);
+        torso.position.y = 11.0; torso.castShadow = true; torso.receiveShadow = true;
+        g.add(torso);
+
+        for (let i = 0; i < 4; i++) {
+          const plate = new THREE.Mesh(new THREE.BoxGeometry(3.95, 0.85, 2.85), i % 2 === 0 ? stone : dark);
+          plate.position.set(0, 9.1 + i * 1.05, 0.05);
+          g.add(plate);
+        }
+
+        for (const sx of [-2.45, 2.45]) {
+          for (let j = 0; j < 3; j++) {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.82, 2.5), j === 1 ? dark : stone);
+            p.position.set(sx, 13.0 - j * 0.88, 0);
+            p.rotation.z = sx < 0 ? 0.18 : -0.18;
+            p.castShadow = true;
+            g.add(p);
+          }
+        }
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 1.1, 8), stone);
+        neck.position.y = 14.2;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.35, 2.0), stone);
+        head.position.y = 15.6; head.castShadow = true;
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.35, 0.4), dark);
+        brow.position.set(0, 16.05, 0.92);
+        g.add(neck, head, brow);
+
+        if (isLeft) {
+          for (let i = 0; i < 7; i++) {
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.95, 4.2 + (i % 2) * 1.1, 5), stone);
+            spike.position.set((i - 3) * 0.45, 16.2 - Math.abs(i - 3) * 0.55, -1.35 - (i % 2) * 0.3);
+            spike.rotation.x = -0.85 - (i % 3) * 0.14;
+            spike.rotation.z = (i - 3) * 0.22;
+            spike.castShadow = true;
+            g.add(spike);
+          }
+        } else {
+          const hairBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.2, 1.25), stone);
+          hairBack.position.set(0, 14.3, -1.15);
+          hairBack.rotation.x = 0.14;
+          hairBack.castShadow = true;
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(1.18, 10, 8), stone);
+          crown.scale.set(1.0, 0.75, 1.15);
+          crown.position.set(0, 16.7, -0.15);
+          g.add(hairBack, crown);
+        }
+
+        const sealDir = isLeft ? 1 : -1;
+        const raisedArm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.6, 1.3), stone);
+        raisedArm.position.set(sealDir * 2.15, 13.6, 1.45);
+        raisedArm.rotation.x = -0.55;
+        raisedArm.castShadow = true;
+        const sealHand = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.55, 0.55), stone);
+        sealHand.position.set(sealDir * 2.0, 15.65, 2.25);
+        g.add(raisedArm, sealHand);
+
+        const hipArm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.5, 1.3), stone);
+        hipArm.position.set(-sealDir * 2.25, 10.6, 0.8);
+        hipArm.rotation.x = -0.25;
+        const weapon = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 5.8, 8), dark);
+        weapon.rotation.z = sealDir * 0.95;
+        weapon.position.set(-sealDir * 1.1, 8.6, 1.55);
+        g.add(hipArm, weapon);
+
         return g;
       },
 
@@ -1313,7 +1685,6 @@
           lv3Group.add(halo);
         }
 
-        // Larger invisible touch-friendly hitbox
         const hit = new THREE.Mesh(
           new THREE.CylinderGeometry(1.9, 1.9, 3.8, 8),
           new THREE.MeshBasicMaterial({ visible: false })
@@ -1403,7 +1774,6 @@
         selRing.rotation.x = -Math.PI / 2; selRing.position.y = 0.08; selRing.visible = false;
         g.add(selRing);
 
-        // Larger invisible touch-friendly hitbox
         const hit = new THREE.Mesh(
           new THREE.CylinderGeometry(1.3, 1.3, 2.4, 8),
           new THREE.MeshBasicMaterial({ visible: false })
@@ -1639,10 +2009,10 @@
     class SceneManager {
       constructor(container, quality) {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x9ab0c4);
-        this.scene.fog = new THREE.FogExp2(0x9ab0c4, 0.0075);
+        this.scene.background = new THREE.Color(0x5aa2e6);
+        this.scene.fog = new THREE.FogExp2(0x7cc4f5, 0.0056);
 
-        this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 220);
+        this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 260);
         this.camera.position.set(4, 34, 38);
 
         this.renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', powerPreference: 'high-performance' });
@@ -1655,14 +2025,14 @@
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.075;
+        this.controls.dampingFactor = 0.08;
         this.controls.screenSpacePanning = false;
         this.controls.rotateSpeed = 0.65;
         this.controls.zoomSpeed = 0.9;
-        this.controls.maxPolarAngle = Math.PI / 2.3;
+        this.controls.maxPolarAngle = Math.PI / 2.25;
         this.controls.minPolarAngle = 0.35;
-        this.controls.minDistance = 13;
-        this.controls.maxDistance = 68;
+        this.controls.minDistance = 14;
+        this.controls.maxDistance = 74;
         this.controls.target.set(0, 0, 0);
 
         this.camMode = 'pan';
@@ -1682,9 +2052,13 @@
         this.pathSegments = [];
         this.totalPathLen = 0;
         this.arrowsVisible = true;
+        this.waterfallMist = [];
+        this.fortress = null;
+        this.sukunaShrine = null;
+        this.arrowGroup = new THREE.Group();
+        this.scene.add(this.arrowGroup);
 
-        this.buildEnvironment();
-        this.buildPathArrows();
+        this.createBaseGroundAndPads();
         this.createHelpers();
 
         window.addEventListener('resize', () => {
@@ -1726,12 +2100,13 @@
         }
       }
 
-      buildEnvironment() {
-        this.groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), SharedMaterials.ground);
+      createBaseGroundAndPads() {
+        this.groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), SharedMaterials.ground);
         this.groundPlane.rotation.x = -Math.PI / 2;
         this.groundPlane.receiveShadow = true;
         this.scene.add(this.groundPlane);
 
+        // Enemy Road Mesh
         const wps = CONFIG.waypoints;
         for (let i = 0; i < wps.length - 1; i++) {
           const a = wps[i], b = wps[i + 1];
@@ -1750,27 +2125,7 @@
           this.scene.add(roadGrp);
         }
 
-        // Enemy Spawn Gate
-        const spawnArch = new THREE.Group();
-        spawnArch.position.copy(CONFIG.spawnPos);
-        const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.4, 1.5), SharedMaterials.darkSteel);
-        pillarL.position.set(0, 2.2, -2.7); pillarL.castShadow = true;
-        const pillarR = pillarL.clone(); pillarR.position.z = 2.7;
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, 7.2), SharedMaterials.darkSteel);
-        lintel.position.set(0, 4.6, 0); lintel.castShadow = true;
-        const hazard = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.3, 6.8), SharedMaterials.hazard);
-        hazard.position.set(0, 4.05, 0);
-        const warnLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 3.8), SharedMaterials.glowRed);
-        warnLight.position.set(0.85, 4.65, 0);
-        spawnArch.add(pillarL, pillarR, lintel, hazard, warnLight);
-        this.scene.add(spawnArch);
-
-        // Player Fortress
-        this.fortress = ModelFactory.buildFortress();
-        this.fortress.position.copy(CONFIG.basePos);
-        this.scene.add(this.fortress);
-
-        // Octagonal Build Pads with large invisible touch hitbox
+        // Octagonal Build Pads with generous touch hitbox
         CONFIG.buildPads.forEach(([x, z], idx) => {
           const padGroup = new THREE.Group();
           padGroup.position.set(x, 0.08, z);
@@ -1783,10 +2138,10 @@
           ring.rotation.x = -Math.PI / 2; ring.position.y = 0.22;
 
           const hit = new THREE.Mesh(
-            new THREE.CylinderGeometry(2.15, 2.25, 0.9, 8),
+            new THREE.CylinderGeometry(2.2, 2.3, 1.0, 8),
             new THREE.MeshBasicMaterial({ visible: false })
           );
-          hit.position.y = 0.45;
+          hit.position.y = 0.5;
           hit.userData = { isPad: true, padIndex: idx };
 
           padGroup.add(baseBevel, slab, ring, hit);
@@ -1794,19 +2149,116 @@
 
           this.padObjects.push({ index: idx, pos: new THREE.Vector3(x, 0, z), hitbox: hit, ring, occupied: false, tower: null });
         });
+      }
 
-        // Canyon Cliffs
+      buildAllScenerySafely() {
+        try { this.buildFortressProp(); } catch (err) { console.error('buildFortress error:', err); }
+        try { this.buildSukunaShrineProp(); } catch (err) { console.error('buildSukunaShrine error:', err); }
+        try { this.buildFinalValleyScenery(); } catch (err) { console.error('buildFinalValleyScenery error:', err); }
+        try { this.buildRoadArrows(); } catch (err) { console.error('buildRoadArrows error:', err); }
+      }
+
+      buildFortressProp() {
+        this.fortress = ModelFactory.buildFortress();
+        this.fortress.position.copy(CONFIG.basePos);
+        this.scene.add(this.fortress);
+      }
+
+      buildSukunaShrineProp() {
+        this.sukunaShrine = ModelFactory.buildSukunaShrine();
+        this.sukunaShrine.position.copy(CONFIG.spawnPos);
+        this.scene.add(this.sukunaShrine);
+      }
+
+      buildFinalValleyScenery() {
+        // Distant Blue Mountain Silhouettes
+        const mtMat = new THREE.MeshBasicMaterial({ color: 0x3b82c4, fog: true });
+        const mtCoords = [[-55, -72, 24, 28], [-22, -78, 30, 34], [14, -76, 28, 32], [52, -70, 26, 29]];
+        mtCoords.forEach(([x, z, r, h]) => {
+          const mt = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), mtMat);
+          mt.position.set(x, h * 0.45, z);
+          mt.rotation.y = Math.random();
+          this.scene.add(mt);
+        });
+
+        // Final Valley Waterfall & Flanking Cliffs
+        const wfX = -2, wfZ = -35;
+        const wallL = new THREE.Mesh(new THREE.BoxGeometry(26, 30, 12), SharedMaterials.mossStoneDark);
+        wallL.position.set(wfX - 18, 14, wfZ - 3); wallL.castShadow = true; wallL.receiveShadow = true;
+        const wallR = new THREE.Mesh(new THREE.BoxGeometry(26, 30, 12), SharedMaterials.mossStoneDark);
+        wallR.position.set(wfX + 18, 14, wfZ - 3); wallR.castShadow = true; wallR.receiveShadow = true;
+        const wallBack = new THREE.Mesh(new THREE.BoxGeometry(14, 30, 8), SharedMaterials.rockDark);
+        wallBack.position.set(wfX, 14, wfZ - 5);
+        this.scene.add(wallL, wallR, wallBack);
+
+        for (const wx of [wfX - 18, wfX + 18]) {
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(26.4, 1.4, 12.4), SharedMaterials.foliage);
+          cap.position.set(wx, 29.4, wfZ - 3);
+          this.scene.add(cap);
+        }
+
+        // Colossal Waterfall Sheet
+        this.waterfallMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 28.5), SharedMaterials.waterfallMat);
+        this.waterfallMesh.position.set(wfX, 14.2, wfZ);
+        this.scene.add(this.waterfallMesh);
+
+        // 2 Mossy Rock Outcrops splitting the waterfall stream
+        const outcrop1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), SharedMaterials.rockDark);
+        outcrop1.scale.set(1.1, 1.3, 1.0); outcrop1.position.set(wfX - 1.6, 17.5, wfZ + 0.55);
+        const outcrop2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 1), SharedMaterials.rockDark);
+        outcrop2.scale.set(1.1, 1.2, 1.0); outcrop2.position.set(wfX + 1.8, 11.2, wfZ + 0.55);
+        this.scene.add(outcrop1, outcrop2);
+
+        // Splash Foam Ring
+        this.foamRing1 = new THREE.Mesh(
+          new THREE.RingGeometry(2.2, 6.2, 28),
+          new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+        );
+        this.foamRing1.rotation.x = -Math.PI / 2;
+        this.foamRing1.position.set(wfX, 0.16, wfZ + 1.8);
+        this.scene.add(this.foamRing1);
+
+        // Rising Mist Clouds
+        const mistGeo = new THREE.SphereGeometry(0.9, 8, 8);
+        const mistMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.36 });
+        for (let i = 0; i < 14; i++) {
+          const m = new THREE.Mesh(mistGeo, mistMat);
+          m.position.set(wfX + (Math.random() - 0.5) * 9.5, 0.4 + Math.random() * 5.5, wfZ + 0.8 + Math.random() * 2.5);
+          m.userData = { speed: 1.5 + Math.random() * 1.8, baseY: 0.4 };
+          this.scene.add(m);
+          this.waterfallMist.push(m);
+        }
+
+        // Turquoise River Pool
+        const lake = new THREE.Mesh(new THREE.PlaneGeometry(86, 14), SharedMaterials.riverMat);
+        lake.rotation.x = -Math.PI / 2;
+        lake.position.set(wfX, 0.1, wfZ + 4.5);
+        lake.receiveShadow = true;
+        this.scene.add(lake);
+
+        // Twin Colossal Mossy Stone Statues
+        this.statueLeft = ModelFactory.buildValleyStatue('left');
+        this.statueLeft.position.set(-13, 0, -31);
+        this.statueLeft.rotation.y = Math.PI * 0.32;
+        this.scene.add(this.statueLeft);
+
+        this.statueRight = ModelFactory.buildValleyStatue('right');
+        this.statueRight.position.set(9, 0, -31);
+        this.statueRight.rotation.y = -Math.PI * 0.32;
+        this.scene.add(this.statueRight);
+
+        // Perimeter Cliffs
         const cliffCoords = [
-          [-34, -26, 10, 8], [-20, -30, 12, 9], [-4, -31, 14, 10], [14, -30, 14, 9], [32, -24, 12, 10],
+          [-38, -25, 11, 9], [32, -24, 12, 10],
           [-34, 24, 12, 8], [-16, 29, 14, 9], [4, 29, 14, 8], [24, 26, 12, 9], [36, 9, 10, 9], [36, -9, 10, 9]
         ];
         cliffCoords.forEach(([x, z, r, h]) => {
           const grp = new THREE.Group();
           grp.position.set(x, 0, z);
-          const lower = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.68, 1), SharedMaterials.rockDark);
+          const lower = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.68, 1), SharedMaterials.mossStoneDark);
           lower.scale.set(1.25, h * 0.55 / (r * 0.68), 1.05);
           lower.position.y = h * 0.22; lower.castShadow = true; lower.receiveShadow = true;
-          const upper = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.48, 1), SharedMaterials.rock);
+          const upper = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.48, 1), SharedMaterials.mossStone);
           upper.scale.set(1.15, h * 0.5 / (r * 0.48), 0.95);
           upper.position.set(0.6, h * 0.56, -0.4); upper.castShadow = true;
           grp.add(lower, upper);
@@ -1834,13 +2286,13 @@
           this.scene.add(tree);
         });
 
-        // Sandbag Emplacements
+        // Sandbag Emplacements (using standard CylinderGeometry)
         const sandbagSpots = [[-10.5, -10.5], [0.5, 8.5], [12.5, -8.5], [19, -3.5], [19, 3.5]];
         sandbagSpots.forEach(([x, z]) => {
           const sb = new THREE.Group();
           sb.position.set(x, 0, z);
           for (let i = 0; i < 3; i++) {
-            const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 4, 6), SharedMaterials.sandbag);
+            const bag = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.72, 8), SharedMaterials.sandbag);
             bag.rotation.z = Math.PI / 2;
             bag.position.set((i - 1) * 0.65, 0.2, 0);
             bag.castShadow = true;
@@ -1850,7 +2302,7 @@
         });
       }
 
-      buildPathArrows() {
+      buildRoadArrows() {
         const wps = CONFIG.waypoints;
         this.pathSegments = [];
         this.totalPathLen = 0;
@@ -1861,20 +2313,10 @@
           this.totalPathLen += len;
         }
 
-        const shape = new THREE.Shape();
-        shape.moveTo(0, 0.85);
-        shape.lineTo(0.72, -0.35);
-        shape.lineTo(0.32, -0.35);
-        shape.lineTo(0, 0.22);
-        shape.lineTo(-0.32, -0.35);
-        shape.lineTo(-0.72, -0.35);
-        shape.closePath();
-
-        const arrowGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false });
+        // Standard ConeGeometry flat chevron arrows
+        const arrowGeo = new THREE.ConeGeometry(0.58, 1.15, 3);
         arrowGeo.rotateX(Math.PI / 2);
-
-        this.arrowGroup = new THREE.Group();
-        this.scene.add(this.arrowGroup);
+        arrowGeo.scale(1.0, 0.14, 1.0);
 
         const count = 22;
         for (let i = 0; i < count; i++) {
@@ -1892,10 +2334,10 @@
 
       updatePathArrows(dt, prominent = true) {
         this.arrowGroup.visible = this.arrowsVisible;
-        if (!this.arrowsVisible) return;
+        if (!this.arrowsVisible || this.pathSegments.length === 0) return;
 
         const speed = prominent ? 7.5 : 5.2;
-        const baseOpacity = prominent ? 0.88 : 0.36;
+        const baseOpacity = prominent ? 0.88 : 0.38;
         const pulse = Math.sin(performance.now() * 0.005) * 0.14;
         const col = prominent ? 0x38bdf8 : 0xf59e0b;
 
@@ -1909,10 +2351,44 @@
           }
           const t = (arrow.offset - seg.startDist) / Math.max(0.01, seg.len);
           arrow.mesh.position.lerpVectors(seg.a, seg.b, t);
-          arrow.mesh.position.y = 0.22;
-          arrow.mesh.lookAt(seg.b.x, 0.22, seg.b.z);
+          arrow.mesh.position.y = 0.24;
+          arrow.mesh.lookAt(seg.b.x, 0.24, seg.b.z);
           arrow.mesh.material.color.setHex(col);
           arrow.mesh.material.opacity = Math.max(0.15, Math.min(0.95, baseOpacity + pulse));
+        }
+      }
+
+      updateEnvironment(dt) {
+        const now = performance.now() * 0.001;
+
+        if (SharedMaterials.waterfallTex) SharedMaterials.waterfallTex.offset.y += dt * 1.45;
+        if (SharedMaterials.riverTex) SharedMaterials.riverTex.offset.x += dt * 0.14;
+        if (SharedMaterials.shrinePoolTex) SharedMaterials.shrinePoolTex.offset.y -= dt * 0.08;
+
+        if (this.foamRing1) {
+          this.foamRing1.rotation.z += dt * 0.9;
+          const s = 1 + Math.sin(now * 3.5) * 0.06;
+          this.foamRing1.scale.set(s, s, 1);
+        }
+
+        for (const m of this.waterfallMist) {
+          m.position.y += m.userData.speed * dt;
+          if (m.position.y > 6.2) m.position.y = m.userData.baseY;
+        }
+
+        if (this.sukunaShrine?.userData) {
+          const { portal, redLight, cloudGroup, embers, mistRing } = this.sukunaShrine.userData;
+          if (portal) portal.rotation.x += dt * 1.8;
+          if (redLight) redLight.intensity = 15 + Math.sin(now * 7.5) * 4.5 + Math.cos(now * 13) * 2;
+          if (cloudGroup) cloudGroup.rotation.y += dt * 0.25;
+          if (mistRing) mistRing.material.opacity = 0.18 + Math.sin(now * 2.4) * 0.08;
+          if (embers) {
+            for (const em of embers) {
+              em.position.y += em.userData.speed * dt;
+              em.position.x += Math.sin(now * 3 + em.userData.phase) * dt * 0.5;
+              if (em.position.y > 11.5) em.position.y = 0.5;
+            }
+          }
         }
       }
 
@@ -2076,9 +2552,13 @@
         this.raycaster = new THREE.Raycaster();
         this.pointer = new THREE.Vector2();
 
+        // Bind ALL UI listeners FIRST before building heavy 3D environment props
         this.bindUI();
         this.bindInputs();
         this.updateMenuUI();
+
+        // Build heavy 3D scenery safely inside isolated try/catch blocks
+        this.sceneMgr.buildAllScenerySafely();
 
         this.clock = new THREE.Clock();
         this.animate();
@@ -2107,15 +2587,16 @@
         this.unitCooldowns = {};
         this.overclockTimer = 0;
 
-        $('main-menu').classList.add('hidden');
-        $('result-modal').classList.add('hidden');
-        $('hud').classList.remove('hidden');
-        $('boss-bar-wrap').classList.add('hidden');
-        $('btn-speed').textContent = '1x';
-        $('btn-pause').textContent = '⏸';
+        if ($('main-menu')) $('main-menu').classList.add('hidden');
+        if ($('result-modal')) $('result-modal').classList.add('hidden');
+        if ($('hud')) $('hud').classList.remove('hidden');
+        if ($('boss-bar-wrap')) $('boss-bar-wrap').classList.add('hidden');
+        if ($('btn-speed')) $('btn-speed').textContent = '1x';
+        if ($('btn-pause')) $('btn-pause').textContent = '⏸';
 
         this.sceneMgr.resetCamera(false);
         this.closeTray();
+        this.updateWavePreview();
         this.updateWaveBanners();
         this.updateHUD();
         this.notify('Giai đoạn chuẩn bị! Xây pháo, triệu hồi quân rồi nhấn BẮT ĐẦU TRẬN.', '#0284c7');
@@ -2152,19 +2633,25 @@
         this.saveMgr.data.medals += medals;
         this.saveMgr.save();
 
-        $('res-title').textContent = victory ? '🏆 CHIẾN THẮNG HOÀN HẢO!' : '💥 CĂN CỨ THẤT THỦ';
-        $('res-title').style.color = victory ? '#4ade80' : '#f87171';
-        $('res-subtitle').textContent = this.mode === 'survival'
-          ? `Bạn đã trụ vững qua ${this.waveNum} đợt trong chế độ Sinh Tồn.`
-          : (victory ? 'Mọi đợt tấn công và Boss Hủy Diệt đã bị đánh bại!' : `Phòng tuyến sụp đổ tại Đợt ${this.waveNum}/${CONFIG.waves.length}.`);
-        $('res-medals').textContent = medals;
-        $('res-stats').innerHTML = `
-          <div class="res-cell"><span>Đợt đã vượt qua</span><strong>${this.waveNum}</strong></div>
-          <div class="res-cell"><span>Kẻ địch tiêu diệt</span><strong>${this.stats.kills}</strong></div>
-          <div class="res-cell"><span>Tổng sát thương</span><strong>${Math.round(this.stats.dmgDealt).toLocaleString()}</strong></div>
-          <div class="res-cell"><span>Công trình / Quân</span><strong>${this.stats.towersBuilt} / ${this.stats.unitsTrained}</strong></div>
-        `;
-        $('result-modal').classList.remove('hidden');
+        if ($('res-title')) {
+          $('res-title').textContent = victory ? '🏆 CHIẾN THẮNG HOÀN HẢO!' : '💥 CĂN CỨ THẤT THỦ';
+          $('res-title').style.color = victory ? '#4ade80' : '#f87171';
+        }
+        if ($('res-subtitle')) {
+          $('res-subtitle').textContent = this.mode === 'survival'
+            ? `Bạn đã trụ vững qua ${this.waveNum} đợt trong chế độ Sinh Tồn.`
+            : (victory ? 'Mọi đợt tấn công và Boss Hủy Diệt đã bị đánh bại!' : `Phòng tuyến sụp đổ tại Đợt ${this.waveNum}/${CONFIG.waves.length}.`);
+        }
+        if ($('res-medals')) $('res-medals').textContent = medals;
+        if ($('res-stats')) {
+          $('res-stats').innerHTML = `
+            <div class="res-cell"><span>Đợt đã vượt qua</span><strong>${this.waveNum}</strong></div>
+            <div class="res-cell"><span>Kẻ địch tiêu diệt</span><strong>${this.stats.kills}</strong></div>
+            <div class="res-cell"><span>Tổng sát thương</span><strong>${Math.round(this.stats.dmgDealt).toLocaleString()}</strong></div>
+            <div class="res-cell"><span>Công trình / Quân</span><strong>${this.stats.towersBuilt} / ${this.stats.unitsTrained}</strong></div>
+          `;
+        }
+        if ($('result-modal')) $('result-modal').classList.remove('hidden');
         this.audio.play(victory ? 'upgrade' : 'explosion');
       }
 
@@ -2179,6 +2666,21 @@
         ];
         if (num % 3 === 0) groups.push({ type: 'boss', count: 1 + Math.floor(scale / 5), interval: 4.0 });
         return { groups };
+      }
+
+      updateWavePreview() {
+        const box = $('wave-preview');
+        if (!box) return;
+        const nextNum = this.waveNum + 1;
+        if (this.mode === 'campaign' && nextNum > CONFIG.waves.length) {
+          box.innerHTML = `<h4>Đợt cuối cùng</h4><div>Đánh bại toàn bộ kẻ địch còn lại để chiến thắng!</div>`;
+          return;
+        }
+        const def = this.getWaveDefinition(nextNum);
+        const summary = {};
+        def.groups.forEach(g => { summary[g.type] = (summary[g.type] || 0) + g.count; });
+        const list = Object.entries(summary).map(([t, c]) => `• ${CONFIG.enemies[t].name}: <strong>${c}</strong>`).join('<br>');
+        box.innerHTML = `<h4>📡 Trinh sát Đợt ${nextNum}</h4><div>${list}</div>`;
       }
 
       startNextWave(earlyBonus = false) {
@@ -2216,6 +2718,7 @@
           this.notify('⚔️ TRẬN CHIẾN BẮT ĐẦU! Đợt 1 đang tiến công!', '#16a34a');
         }
 
+        this.updateWavePreview();
         this.updateWaveBanners();
         this.updateHUD();
       }
@@ -2493,11 +2996,12 @@
             this.wavePhase = 'intermission';
             this.waveCountdown = 10.0;
             this.notify(`Hoàn thành Đợt ${this.waveNum}! Thưởng +${waveReward} ⚙️`, '#16a34a');
+            this.updateWavePreview();
             this.updateWaveBanners();
           }
         }
 
-        // 1. Update Units
+        // 1. Update Units (Active Intercept AI — runs in both Prep and Combat)
         this.towers.forEach(t => { t.boosted = false; });
         for (let i = this.units.length - 1; i >= 0; i--) {
           const u = this.units[i];
@@ -2542,7 +3046,7 @@
               if (injured) moveTarget = injured.mesh.position;
             }
           } else if (u.stance === 'intercept' && this.enemies.length > 0) {
-            let aggroTarget = null, bestD = 8.5;
+            let aggroTarget = null, bestD = 9.5;
             for (const e of this.enemies) {
               if (e.hp <= 0 || (e.flying && !u.antiAir)) continue;
               const dToRally = Math.hypot(e.mesh.position.x - u.rallyPos.x, e.mesh.position.z - u.rallyPos.z);
@@ -2701,12 +3205,14 @@
         }
 
         const bossWrap = $('boss-bar-wrap');
-        if (activeBoss) {
-          bossWrap.classList.remove('hidden');
-          $('boss-name').textContent = `⚠️ ${activeBoss.name} — ${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`;
-          $('boss-hp-fill').style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
-        } else {
-          bossWrap.classList.add('hidden');
+        if (bossWrap) {
+          if (activeBoss) {
+            bossWrap.classList.remove('hidden');
+            if ($('boss-name')) $('boss-name').textContent = `⚠️ ${activeBoss.name} — ${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`;
+            if ($('boss-hp-fill')) $('boss-hp-fill').style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
+          } else {
+            bossWrap.classList.add('hidden');
+          }
         }
 
         // 3. Update Towers
@@ -2833,20 +3339,21 @@
         requestAnimationFrame(() => this.animate());
         const rawDt = Math.min(0.05, this.clock.getDelta());
 
-        if (this.sceneMgr.fortress.userData.radar) {
+        if (this.sceneMgr.fortress?.userData?.radar) {
           this.sceneMgr.fortress.userData.radar.rotation.y += rawDt * 1.4;
         }
-        if (this.sceneMgr.fortress.userData.core) {
+        if (this.sceneMgr.fortress?.userData?.core) {
           this.sceneMgr.fortress.userData.core.rotation.y -= rawDt * 1.1;
         }
 
         const arrowsProminent = this.state !== 'playing' || this.wavePhase !== 'combat';
         this.sceneMgr.updatePathArrows(rawDt, arrowsProminent);
+        this.sceneMgr.updateEnvironment(rawDt);
 
         if (this.state === 'menu') {
-          const t = performance.now() * 0.00018;
-          this.sceneMgr.camera.position.set(Math.sin(t) * 40, 26, Math.cos(t) * 40);
-          this.sceneMgr.camera.lookAt(0, 1, 0);
+          const t = performance.now() * 0.00022;
+          this.sceneMgr.camera.position.set(-4 + Math.sin(t) * 24, 24, 28 + Math.cos(t) * 10);
+          this.sceneMgr.camera.lookAt(-10, 6, -24);
         } else {
           this.handleKeyboardPan(rawDt);
           this.sceneMgr.updateCamera(rawDt);
@@ -2897,7 +3404,6 @@
       handle3DTap(clientX, clientY, button) {
         if (this.state !== 'playing') return;
 
-        // Right-click on PC: cancel action OR move selected unit
         if (button === 2) {
           if (this.activeAction) {
             this.cancelAction();
@@ -2912,7 +3418,6 @@
         this.updatePointer(clientX, clientY);
         this.raycaster.setFromCamera(this.pointer, this.sceneMgr.camera);
 
-        // 1. Active action handling
         if (this.activeAction) {
           if (this.activeAction.type === 'skill' && this.activeAction.skillId === 'barrage') {
             const hit = this.raycaster.intersectObject(this.sceneMgr.groundPlane)[0];
@@ -2942,7 +3447,6 @@
           }
         }
 
-        // 2. Select Unit or Tower
         const pickTargets = [
           ...this.units.map(u => u.mesh.userData.hitbox),
           ...this.towers.map(t => t.mesh.userData.hitbox)
@@ -3104,7 +3608,7 @@
 
       closeTray() {
         this.activeTab = null;
-        $('dock-tray').classList.add('hidden');
+        if ($('dock-tray')) $('dock-tray').classList.add('hidden');
         ['towers', 'units', 'skills'].forEach(t => {
           const el = $(`tab-${t}`);
           if (el) el.classList.remove('active');
@@ -3115,6 +3619,7 @@
         const tray = $('dock-tray');
         const title = $('tray-title');
         const container = $('tray-items');
+        if (!tray || !title || !container) return;
 
         ['towers', 'units', 'skills'].forEach(t => {
           const el = $(`tab-${t}`);
@@ -3192,21 +3697,21 @@
       setAction(action, bannerText) {
         this.cancelAction();
         this.activeAction = action;
-        $('mode-text').textContent = bannerText;
-        $('mode-banner').classList.remove('hidden');
+        if ($('mode-text')) $('mode-text').textContent = bannerText;
+        if ($('mode-banner')) $('mode-banner').classList.remove('hidden');
       }
       cancelAction() {
         this.activeAction = null;
         this.sceneMgr.targetReticle.visible = false;
         if (!this.selectedEntity || this.selectedEntity.kind !== 'tower') this.sceneMgr.hideRange();
-        $('mode-banner').classList.add('hidden');
+        if ($('mode-banner')) $('mode-banner').classList.add('hidden');
       }
 
       selectEntity(kind, ref) {
         this.closeTray();
         this.clearSelection();
         this.selectedEntity = { kind, ref };
-        $('inspector').classList.remove('hidden');
+        if ($('inspector')) $('inspector').classList.remove('hidden');
 
         if (kind === 'tower') {
           this.sceneMgr.showRange(ref.pad.pos, ref.range, 0x38bdf8);
@@ -3223,22 +3728,25 @@
         }
         this.selectedEntity = null;
         this.sceneMgr.hideRange();
-        $('inspector').classList.add('hidden');
+        if ($('inspector')) $('inspector').classList.add('hidden');
       }
 
       renderTowerInspector(t) {
         const upCost = t.level < 3 ? Math.round(CONFIG.towers[t.type].cost * (t.level === 1 ? 0.85 : 1.35)) : null;
         const sellVal = Math.round(t.totalSpent * 0.7);
         const prioNames = { first: 'Gần căn cứ', strong: 'Máu cao', weak: 'Máu thấp', close: 'Gần nhất' };
-        $('insp-title').textContent = t.name;
-        $('insp-sub').textContent = `Cấp ${t.level}/3 ${t.boosted ? '• 🔧 Kỹ Sư +18%' : ''}`;
-        $('insp-stats').innerHTML = `
-          <div class="insp-stat"><span>Sát thương</span><strong>${t.damage}</strong></div>
-          <div class="insp-stat"><span>Tầm bắn</span><strong>${t.range}m</strong></div>
-          <div class="insp-stat"><span>Tốc bắn</span><strong>${t.fireRate}/s</strong></div>
-          <div class="insp-stat"><span>Phòng không</span><strong>${t.antiAir ? 'Có' : 'Không'}</strong></div>
-        `;
+        if ($('insp-title')) $('insp-title').textContent = t.name;
+        if ($('insp-sub')) $('insp-sub').textContent = `Cấp ${t.level}/3 ${t.boosted ? '• 🔧 Kỹ Sư +18%' : ''}`;
+        if ($('insp-stats')) {
+          $('insp-stats').innerHTML = `
+            <div class="insp-stat"><span>Sát thương</span><strong>${t.damage}</strong></div>
+            <div class="insp-stat"><span>Tầm bắn</span><strong>${t.range}m</strong></div>
+            <div class="insp-stat"><span>Tốc bắn</span><strong>${t.fireRate}/s</strong></div>
+            <div class="insp-stat"><span>Phòng không</span><strong>${t.antiAir ? 'Có' : 'Không'}</strong></div>
+          `;
+        }
         const actions = $('insp-actions');
+        if (!actions) return;
         actions.innerHTML = '';
 
         if (upCost !== null) {
@@ -3269,15 +3777,18 @@
       }
 
       renderUnitInspector(u) {
-        $('insp-title').textContent = u.name;
-        $('insp-sub').textContent = u.stance === 'intercept' ? '⚔️ Tự Động Đánh Chặn' : '🛑 Đang Giữ Vị Trí';
-        $('insp-stats').innerHTML = `
-          <div class="insp-stat"><span>Máu</span><strong>${Math.ceil(u.hp)}/${u.maxHp}</strong></div>
-          <div class="insp-stat"><span>Sát thương</span><strong>${u.damage}</strong></div>
-          <div class="insp-stat"><span>Giáp</span><strong>${Math.round(u.armor * 100)}%</strong></div>
-          <div class="insp-stat"><span>Chặn địch</span><strong>${u.blockSlots}</strong></div>
-        `;
+        if ($('insp-title')) $('insp-title').textContent = u.name;
+        if ($('insp-sub')) $('insp-sub').textContent = u.stance === 'intercept' ? '⚔️ Tự Động Đánh Chặn' : '🛑 Đang Giữ Vị Trí';
+        if ($('insp-stats')) {
+          $('insp-stats').innerHTML = `
+            <div class="insp-stat"><span>Máu</span><strong>${Math.ceil(u.hp)}/${u.maxHp}</strong></div>
+            <div class="insp-stat"><span>Sát thương</span><strong>${u.damage}</strong></div>
+            <div class="insp-stat"><span>Giáp</span><strong>${Math.round(u.armor * 100)}%</strong></div>
+            <div class="insp-stat"><span>Chặn địch</span><strong>${u.blockSlots}</strong></div>
+          `;
+        }
         const actions = $('insp-actions');
+        if (!actions) return;
         actions.innerHTML = '';
 
         const moveBtn = document.createElement('button');
@@ -3319,36 +3830,38 @@
       }
 
       updateWaveBanners() {
-        $('prep-banner').classList.toggle('hidden', this.wavePhase !== 'prep');
-        $('wave-control-bar').classList.toggle('hidden', this.wavePhase !== 'intermission');
+        if ($('prep-banner')) $('prep-banner').classList.toggle('hidden', this.wavePhase !== 'prep');
+        if ($('wave-control-bar')) $('wave-control-bar').classList.toggle('hidden', this.wavePhase !== 'intermission');
 
         if (this.wavePhase === 'intermission') {
           const nextNum = this.waveNum + 1;
-          $('btn-next-wave').textContent = `▶ Qua Màn Mới (Đợt ${nextNum})`;
+          if ($('btn-next-wave')) $('btn-next-wave').textContent = `▶ Qua Màn Mới (Đợt ${nextNum})`;
           const autoBtn = $('btn-inter-auto');
-          autoBtn.textContent = this.autoWave ? '🔄 Tự động: BẬT' : '🔄 Tự động: TẮT';
-          autoBtn.classList.toggle('btn-toggle-on', this.autoWave);
+          if (autoBtn) {
+            autoBtn.textContent = this.autoWave ? '🔄 Tự động: BẬT' : '🔄 Tự động: TẮT';
+            autoBtn.classList.toggle('btn-toggle-on', this.autoWave);
+          }
 
           const status = $('inter-status');
           const progWrap = $('inter-progress-wrap');
           if (this.autoWave) {
-            status.textContent = `⏳ Tự động qua Đợt ${nextNum} sau ${Math.max(0, Math.ceil(this.waveCountdown))}s...`;
-            progWrap.classList.remove('hidden');
-            $('inter-progress-fill').style.width = `${Math.max(0, (this.waveCountdown / 10) * 100)}%`;
+            if (status) status.textContent = `⏳ Tự động qua Đợt ${nextNum} sau ${Math.max(0, Math.ceil(this.waveCountdown))}s...`;
+            if (progWrap) progWrap.classList.remove('hidden');
+            if ($('inter-progress-fill')) $('inter-progress-fill').style.width = `${Math.max(0, (this.waveCountdown / 10) * 100)}%`;
           } else {
-            status.textContent = `⏸ Đang chờ bạn nhấn Qua Màn Mới (Đợt ${nextNum})`;
-            progWrap.classList.add('hidden');
+            if (status) status.textContent = `⏸ Đang chờ bạn nhấn Qua Màn Mới (Đợt ${nextNum})`;
+            if (progWrap) progWrap.classList.add('hidden');
           }
         }
       }
 
       updateHUD() {
-        $('hud-hp').textContent = `${Math.ceil(this.baseHp)}/${this.maxBaseHp}`;
-        $('hud-hp-bar').style.width = `${(this.baseHp / this.maxBaseHp) * 100}%`;
-        $('hud-gold').textContent = Math.floor(this.gold);
-        $('hud-wave').textContent = this.mode === 'survival' ? `${this.waveNum}/∞` : `${this.waveNum}/${CONFIG.waves.length}`;
-        $('hud-enemies').textContent = this.enemies.length + this.pendingSpawns.length;
-        $('hud-pop').textContent = `${this.units.length}/${this.maxPop}`;
+        if ($('hud-hp')) $('hud-hp').textContent = `${Math.ceil(this.baseHp)}/${this.maxBaseHp}`;
+        if ($('hud-hp-bar')) $('hud-hp-bar').style.width = `${(this.baseHp / this.maxBaseHp) * 100}%`;
+        if ($('hud-gold')) $('hud-gold').textContent = Math.floor(this.gold);
+        if ($('hud-wave')) $('hud-wave').textContent = this.mode === 'survival' ? `${this.waveNum}/∞` : `${this.waveNum}/${CONFIG.waves.length}`;
+        if ($('hud-enemies')) $('hud-enemies').textContent = this.enemies.length + this.pendingSpawns.length;
+        if ($('hud-pop')) $('hud-pop').textContent = `${this.units.length}/${this.maxPop}`;
 
         if (this.activeTab === 'towers') {
           document.querySelectorAll('#tray-items .card-btn').forEach(btn => {
@@ -3389,6 +3902,7 @@
 
       notify(text, bg = '#dc2626') {
         const el = $('alert-banner');
+        if (!el) return;
         el.textContent = text;
         el.style.background = bg;
         el.classList.add('show');
@@ -3398,7 +3912,7 @@
 
       togglePause() {
         this.paused = !this.paused;
-        $('btn-pause').textContent = this.paused ? '▶' : '⏸';
+        if ($('btn-pause')) $('btn-pause').textContent = this.paused ? '▶' : '⏸';
       }
 
       toggleAutoWave() {
@@ -3407,13 +3921,14 @@
       }
 
       updateMenuUI() {
-        $('menu-medals').textContent = this.saveMgr.data.medals;
-        $('upgrade-medals').textContent = this.saveMgr.data.medals;
+        if ($('menu-medals')) $('menu-medals').textContent = this.saveMgr.data.medals;
+        if ($('upgrade-medals')) $('upgrade-medals').textContent = this.saveMgr.data.medals;
       }
 
       renderUpgradesModal() {
         this.updateMenuUI();
         const list = $('upgrade-list');
+        if (!list) return;
         list.innerHTML = '';
         CONFIG.metaUpgrades.forEach(up => {
           const lvl = this.saveMgr.data.upgrades[up.id] || 0;
@@ -3452,9 +3967,11 @@
 
         on('btn-open-upgrades', 'click', () => {
           this.renderUpgradesModal();
-          $('upgrade-modal').classList.remove('hidden');
+          if ($('upgrade-modal')) $('upgrade-modal').classList.remove('hidden');
         });
-        on('btn-close-upgrades', 'click', () => $('upgrade-modal').classList.add('hidden'));
+        on('btn-close-upgrades', 'click', () => {
+          if ($('upgrade-modal')) $('upgrade-modal').classList.add('hidden');
+        });
 
         const s = this.saveMgr.data.settings;
         const sfxEl = $('vol-sfx');
@@ -3465,38 +3982,57 @@
         if (gfxEl) gfxEl.value = s.quality;
 
         on('btn-open-settings', 'click', () => {
-          $('reset-confirm-box').classList.add('hidden');
-          $('settings-modal').classList.remove('hidden');
+          if ($('reset-confirm-box')) $('reset-confirm-box').classList.add('hidden');
+          if ($('settings-modal')) $('settings-modal').classList.remove('hidden');
         });
-        on('btn-close-settings', 'click', () => $('settings-modal').classList.add('hidden'));
-        on('vol-sfx', 'input', () => { s.sfx = parseFloat(sfxEl.value); this.audio.setVolumes(s.sfx, s.amb); this.saveMgr.save(); });
-        on('vol-amb', 'input', () => { s.amb = parseFloat(ambEl.value); this.audio.setVolumes(s.sfx, s.amb); this.saveMgr.save(); });
+        on('btn-close-settings', 'click', () => {
+          if ($('settings-modal')) $('settings-modal').classList.add('hidden');
+        });
+        on('vol-sfx', 'input', () => {
+          if (!sfxEl) return;
+          s.sfx = parseFloat(sfxEl.value);
+          this.audio.setVolumes(s.sfx, s.amb);
+          this.saveMgr.save();
+        });
+        on('vol-amb', 'input', () => {
+          if (!ambEl) return;
+          s.amb = parseFloat(ambEl.value);
+          this.audio.setVolumes(s.sfx, s.amb);
+          this.saveMgr.save();
+        });
         on('gfx-quality', 'change', () => {
+          if (!gfxEl) return;
           s.quality = gfxEl.value;
           this.sceneMgr.applyQuality(s.quality);
           this.vfx.setQuality(s.quality);
           this.saveMgr.save();
         });
-        on('btn-reset-save', 'click', () => $('reset-confirm-box').classList.remove('hidden'));
-        on('btn-reset-cancel', 'click', () => $('reset-confirm-box').classList.add('hidden'));
+        on('btn-reset-save', 'click', () => {
+          if ($('reset-confirm-box')) $('reset-confirm-box').classList.remove('hidden');
+        });
+        on('btn-reset-cancel', 'click', () => {
+          if ($('reset-confirm-box')) $('reset-confirm-box').classList.add('hidden');
+        });
         on('btn-reset-confirm', 'click', () => {
           this.saveMgr.reset();
           this.updateMenuUI();
-          $('reset-confirm-box').classList.add('hidden');
+          if ($('reset-confirm-box')) $('reset-confirm-box').classList.add('hidden');
           this.notify('Đã đặt lại dữ liệu lưu!', '#0284c7');
         });
 
         on('btn-cam-mode', 'click', () => {
           const mode = this.sceneMgr.toggleCameraMode();
           const btn = $('btn-cam-mode');
-          btn.textContent = mode === 'pan' ? '✋ Kéo' : '🔄 Xoay';
-          btn.classList.toggle('btn-toggle-on', mode === 'pan');
+          if (btn) {
+            btn.textContent = mode === 'pan' ? '✋ Kéo' : '🔄 Xoay';
+            btn.classList.toggle('btn-toggle-on', mode === 'pan');
+          }
           this.notify(mode === 'pan' ? '✋ Chế độ Kéo: 1 ngón / Chuột trái để di chuyển bản đồ' : '🔄 Chế độ Xoay: 1 ngón / Chuột trái để xoay 3D', '#0284c7');
         });
         on('btn-reset-cam', 'click', () => this.sceneMgr.resetCamera(true));
         on('btn-toggle-arrows', 'click', () => {
           this.sceneMgr.arrowsVisible = !this.sceneMgr.arrowsVisible;
-          $('btn-toggle-arrows').classList.toggle('btn-toggle-on', this.sceneMgr.arrowsVisible);
+          if ($('btn-toggle-arrows')) $('btn-toggle-arrows').classList.toggle('btn-toggle-on', this.sceneMgr.arrowsVisible);
         });
         on('btn-start-battle', 'click', () => this.startNextWave(false));
         on('btn-next-wave', 'click', () => this.startNextWave(true));
@@ -3504,11 +4040,11 @@
         on('btn-pause', 'click', () => this.togglePause());
         on('btn-speed', 'click', () => {
           this.speed = this.speed === 1 ? 2 : (this.speed === 2 ? 3 : 1);
-          $('btn-speed').textContent = `${this.speed}x`;
+          if ($('btn-speed')) $('btn-speed').textContent = `${this.speed}x`;
         });
-        on('btn-help', 'click', () => $('help-modal').classList.remove('hidden'));
-        on('btn-close-help', 'click', () => $('help-modal').classList.add('hidden'));
-        on('btn-ok-help', 'click', () => $('help-modal').classList.add('hidden'));
+        on('btn-help', 'click', () => { if ($('help-modal')) $('help-modal').classList.remove('hidden'); });
+        on('btn-close-help', 'click', () => { if ($('help-modal')) $('help-modal').classList.add('hidden'); });
+        on('btn-ok-help', 'click', () => { if ($('help-modal')) $('help-modal').classList.add('hidden'); });
         on('btn-cancel-mode', 'click', () => this.cancelAction());
         on('btn-close-insp', 'click', () => this.clearSelection());
 
@@ -3520,9 +4056,9 @@
         const goMenu = () => {
           this.clearMatch();
           this.state = 'menu';
-          $('hud').classList.add('hidden');
-          $('result-modal').classList.add('hidden');
-          $('main-menu').classList.remove('hidden');
+          if ($('hud')) $('hud').classList.add('hidden');
+          if ($('result-modal')) $('result-modal').classList.add('hidden');
+          if ($('main-menu')) $('main-menu').classList.remove('hidden');
           this.updateMenuUI();
         };
         on('btn-menu-ingame', 'click', goMenu);
@@ -3531,13 +4067,19 @@
       }
     }
 
-    window.addEventListener('load', () => {
+    function bootGame() {
       try {
         window.fortressCommand = new GameEngine();
       } catch (err) {
         console.error('Fortress Command init error:', err);
       }
-    });
+    }
+
+    if (document.readyState === 'complete') {
+      bootGame();
+    } else {
+      window.addEventListener('load', bootGame);
+    }
   </script>
 </body>
 </html>
