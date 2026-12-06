@@ -2,86 +2,91 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>FORTRESS COMMAND — 3D Tower Defense</title>
   <style>
     :root {
-      --bg-panel: rgba(13, 19, 28, 0.88);
-      --bg-panel-solid: #0f1722;
-      --border: rgba(94, 150, 210, 0.35);
+      --bg-panel: rgba(11, 18, 28, 0.88);
+      --bg-panel-strong: rgba(8, 14, 23, 0.95);
+      --border: rgba(94, 150, 210, 0.36);
       --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
       --gold: #f59e0b;
       --danger: #ef4444;
       --success: #22c55e;
       --text: #e2e8f0;
       --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+      --safe-top: env(safe-area-inset-top, 0px);
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: #070b10;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--text);
     }
-    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; touch-action: none; overscroll-behavior: none; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    /* Shared Buttons & Panels */
+    /* Shared UI Primitives */
     .panel {
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-      border-radius: 10px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
     }
     .btn {
       background: linear-gradient(180deg, #1e293b, #0f172a);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 8px 14px;
+      border-radius: 8px;
+      padding: 8px 13px;
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      white-space: nowrap;
     }
     .btn:hover:not(:disabled) { border-color: var(--accent); background: #1e3a5f; transform: translateY(-1px); }
     .btn:active:not(:disabled) { transform: translateY(0); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(180deg, #0284c7, #0369a1); border-color: #38bdf8; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(180deg, #0284c7, #0369a1); border-color: #38bdf8; color: #fff; }
     .btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #0ea5e9, #0284c7); }
-    .btn-gold { background: linear-gradient(180deg, #d97706, #b45309); border-color: #fbbf24; }
+    .btn-gold { background: linear-gradient(180deg, #d97706, #b45309); border-color: #fbbf24; color: #fff; }
     .btn-gold:hover:not(:disabled) { background: linear-gradient(180deg, #f59e0b, #d97706); }
-    .btn-danger { background: linear-gradient(180deg, #dc2626, #991b1b); border-color: #f87171; }
-    .btn-success { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #4ade80; }
+    .btn-danger { background: linear-gradient(180deg, #dc2626, #991b1b); border-color: #f87171; color: #fff; }
+    .btn-success { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #4ade80; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: linear-gradient(180deg, #22c55e, #16a34a); }
+    .btn-toggle-on { background: linear-gradient(180deg, #0f766e, #115e59); border-color: #2dd4bf; color: #ccfbf1; }
     .hidden { display: none !important; }
 
     /* Main Menu Overlay */
     #main-menu {
       position: fixed; inset: 0; z-index: 30;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at center, rgba(10,18,30,0.45), rgba(5,9,15,0.88));
+      background: radial-gradient(circle at center, rgba(10,18,30,0.42), rgba(5,9,15,0.86));
       padding: 16px;
     }
-    .menu-card {
-      width: 100%; max-width: 460px; padding: 28px 26px; text-align: center;
-    }
+    .menu-card { width: 100%; max-width: 450px; padding: 26px 24px; text-align: center; }
     .menu-tag {
       font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
       color: var(--accent); margin-bottom: 6px; font-weight: 700;
     }
     .menu-title {
-      font-size: 34px; font-weight: 900; letter-spacing: 2px; margin: 0 0 8px;
+      font-size: clamp(26px, 6vw, 34px); font-weight: 900; letter-spacing: 2px; margin: 0 0 8px;
       background: linear-gradient(180deg, #ffffff, #93c5fd);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .menu-desc { color: var(--muted); font-size: 13px; margin: 0 0 20px; line-height: 1.5; }
+    .menu-desc { color: var(--muted); font-size: 13px; margin: 0 0 18px; line-height: 1.5; }
     .menu-medals-bar {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 14px; border-radius: 20px;
-      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fcd34d; font-weight: 700; font-size: 13px; margin-bottom: 20px;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #fcd34d; font-weight: 700; font-size: 13px; margin-bottom: 18px;
     }
     .menu-actions { display: flex; flex-direction: column; gap: 10px; }
     .menu-actions .btn { padding: 12px 16px; font-size: 14px; }
@@ -89,142 +94,257 @@
 
     /* Modals */
     .modal-overlay {
-      position: fixed; inset: 0; z-index: 40;
+      position: fixed; inset: 0; z-index: 50;
       background: rgba(4, 8, 14, 0.78);
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
-    .modal-box { width: 100%; max-width: 520px; padding: 22px; max-height: 88vh; overflow-y: auto; }
+    .modal-box { width: 100%; max-width: 500px; padding: 20px; max-height: 86vh; overflow-y: auto; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .modal-header h2 { margin: 0; font-size: 18px; letter-spacing: 0.5px; color: #fff; }
+    .modal-header h2 { margin: 0; font-size: 17px; letter-spacing: 0.5px; color: #fff; }
     .upgrade-item {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 12px; border-radius: 8px; margin-bottom: 10px;
-      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 11px 12px; border-radius: 9px; margin-bottom: 9px;
+      background: rgba(30, 41, 59, 0.58); border: 1px solid rgba(148, 163, 184, 0.2);
     }
-    .upgrade-info h4 { margin: 0 0 3px; font-size: 14px; }
+    .upgrade-info h4 { margin: 0 0 3px; font-size: 13.5px; }
     .upgrade-info p { margin: 0; font-size: 12px; color: var(--muted); }
     .setting-row {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
       padding: 10px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.15); font-size: 13px;
     }
-    .setting-row input[type="range"] { width: 150px; accent-color: var(--accent); }
+    .setting-row input[type="range"] { width: 140px; accent-color: var(--accent); }
     .setting-row select {
       background: #0f172a; color: #fff; border: 1px solid var(--border);
-      padding: 5px 10px; border-radius: 6px;
+      padding: 6px 10px; border-radius: 7px; font-size: 12.5px;
     }
 
-    /* In-Game HUD */
+    /* =========================================================================
+       ZERO-OVERLAP MOBILE-FIRST HUD ARCHITECTURE
+       ========================================================================= */
     #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
     #hud > * { pointer-events: auto; }
 
-    /* Top Bar */
+    /* 1. Top Ultra-Slim Bar */
     .top-bar {
-      position: fixed; top: 10px; left: 10px; right: 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      flex-wrap: wrap; pointer-events: none;
+      position: fixed;
+      top: calc(8px + var(--safe-top));
+      left: 8px; right: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none;
     }
     .top-bar > .panel { pointer-events: auto; }
     .stats-strip {
-      display: flex; align-items: center; gap: 14px; padding: 8px 14px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 10px; padding: 6px 11px; flex-wrap: wrap;
     }
-    .stat-pill { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
-    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stat-pill { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; }
+    .stat-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
     .hp-bar-mini {
-      width: 76px; height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.15);
+      width: 62px; height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.16);
     }
     #hud-hp-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); transition: width 0.2s; }
-    .controls-strip { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
-    .controls-strip .btn { padding: 6px 10px; font-size: 12px; }
 
-    /* Boss Bar & Banners */
-    #boss-bar-wrap {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-      width: min(420px, 88vw); padding: 8px 14px; text-align: center;
+    .controls-strip { display: flex; align-items: center; gap: 4px; padding: 5px 6px; }
+    .controls-strip .btn { padding: 5px 8px; font-size: 12px; min-height: 30px; }
+
+    /* 2. Center-Top Dedicated Wave / Boss / Mode Slot (Never overlaps Top Bar) */
+    #center-top-slot {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 50%; transform: translateX(-50%);
+      width: min(440px, calc(100vw - 16px));
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      pointer-events: none;
+      z-index: 14;
     }
-    #boss-name { font-size: 12px; font-weight: 800; color: #fca5a5; letter-spacing: 1px; margin-bottom: 5px; }
-    .boss-track { width: 100%; height: 10px; background: #1f2937; border-radius: 5px; overflow: hidden; }
+    #center-top-slot > * { pointer-events: auto; }
+
+    /* Start Battle Banner (Wave 0) */
+    #prep-banner {
+      padding: 10px 14px; width: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-color: rgba(74, 222, 128, 0.55);
+      background: linear-gradient(135deg, rgba(11, 22, 34, 0.94), rgba(10, 35, 28, 0.92));
+    }
+    .prep-info { font-size: 12px; line-height: 1.35; }
+    .prep-info strong { color: #4ade80; display: block; font-size: 12.5px; }
+    .prep-info span { color: var(--muted); font-size: 11px; }
+    #btn-start-battle {
+      padding: 10px 16px; font-size: 13.5px; font-weight: 800; letter-spacing: 0.4px;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
+      animation: pulseGlow 1.8s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(34, 197, 94, 0.45); }
+      50% { box-shadow: 0 0 24px rgba(74, 222, 128, 0.8); }
+    }
+
+    /* Intermission Banner (Between Waves) */
+    #intermission-banner {
+      padding: 9px 12px; width: 100%;
+      display: flex; flex-direction: column; gap: 6px;
+      border-color: rgba(56, 189, 248, 0.55);
+      background: var(--bg-panel-strong);
+    }
+    .inter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .inter-status { font-size: 12px; font-weight: 700; color: #bae6fd; }
+    .inter-progress { width: 100%; height: 4px; background: #1e293b; border-radius: 3px; overflow: hidden; }
+    #inter-progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); transition: width 0.1s linear; }
+
+    /* Boss HP Bar */
+    #boss-bar-wrap { width: 100%; padding: 8px 12px; text-align: center; border-color: rgba(239, 68, 68, 0.6); }
+    #boss-name { font-size: 12px; font-weight: 800; color: #fca5a5; letter-spacing: 0.8px; margin-bottom: 5px; }
+    .boss-track { width: 100%; height: 9px; background: #1f2937; border-radius: 5px; overflow: hidden; }
     #boss-hp-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #991b1b, #ef4444, #f97316); transition: width 0.12s; }
 
-    #wave-preview {
-      position: fixed; top: 66px; left: 10px; max-width: 300px; padding: 10px 12px;
-      font-size: 12px; line-height: 1.45;
-    }
-    #wave-preview h4 { margin: 0 0 4px; color: var(--accent); font-size: 12px; text-transform: uppercase; }
-
+    /* Active Placement / Skill Banner */
     #mode-banner {
-      position: fixed; top: 66px; left: 50%; transform: translateX(-50%);
-      padding: 8px 14px; display: flex; align-items: center; gap: 10px;
-      border-color: var(--accent); background: rgba(2, 132, 199, 0.25);
-      font-size: 13px; font-weight: 700;
+      padding: 7px 12px; display: flex; align-items: center; gap: 10px;
+      border-color: var(--accent); background: rgba(2, 132, 199, 0.88);
+      color: #fff; font-size: 12.5px; font-weight: 700;
     }
 
+    /* Toast Alert */
     #alert-banner {
-      position: fixed; top: 118px; left: 50%; transform: translateX(-50%);
-      padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 700;
-      background: rgba(220, 38, 38, 0.88); color: #fff; border: 1px solid #fca5a5;
-      pointer-events: none; opacity: 0; transition: opacity 0.25s;
+      padding: 7px 15px; border-radius: 20px; font-size: 12.5px; font-weight: 700;
+      background: rgba(220, 38, 38, 0.92); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      pointer-events: none; opacity: 0; transform: translateY(-4px);
+      transition: opacity 0.22s, transform 0.22s;
     }
-    #alert-banner.show { opacity: 1; }
+    #alert-banner.show { opacity: 1; transform: translateY(0); }
 
-    /* Inspector Panel (Right) */
-    #inspector {
-      position: fixed; right: 10px; top: 66px; width: 256px; padding: 14px;
+    /* Wave Scout Popover (toggled via 📡 button) */
+    #scout-popover {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      right: 10px;
+      width: min(260px, calc(100vw - 20px));
+      padding: 12px;
+      font-size: 12px; line-height: 1.5;
+      z-index: 20;
     }
-    .insp-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    #scout-popover h4 { margin: 0 0 6px; color: var(--accent); font-size: 12px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+
+    /* 3. Non-Overlapping Inspector Drawer */
+    #inspector {
+      position: fixed;
+      right: 12px;
+      top: calc(64px + var(--safe-top));
+      width: 268px;
+      padding: 13px;
+      z-index: 18;
+    }
+    .insp-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
     #insp-title { margin: 0; font-size: 15px; font-weight: 800; color: #fff; }
     #insp-sub { font-size: 11px; color: var(--accent); margin-top: 2px; }
     .insp-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0;
-      font-size: 12px; background: rgba(15, 23, 42, 0.65); padding: 8px; border-radius: 7px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0 10px;
+      font-size: 12px; background: rgba(15, 23, 42, 0.7); padding: 8px; border-radius: 8px;
     }
     .insp-stat span { display: block; font-size: 10px; color: var(--muted); }
     .insp-stat strong { color: #f8fafc; }
-    #insp-actions { display: flex; flex-direction: column; gap: 7px; }
+    #insp-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
     #insp-actions .btn { width: 100%; font-size: 12px; padding: 7px 10px; }
 
-    /* Bottom Tactical Dock */
-    .bottom-dock {
-      position: fixed; bottom: 10px; left: 10px; right: 10px;
-      display: flex; justify-content: center; align-items: flex-end; gap: 8px;
-      flex-wrap: wrap; pointer-events: none;
+    /* 4. Collapsible Bottom Tactical Dock */
+    #bottom-shell {
+      position: fixed;
+      left: 8px; right: 8px;
+      bottom: calc(8px + var(--safe-bottom));
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      pointer-events: none;
+      z-index: 16;
     }
-    .dock-group {
-      pointer-events: auto; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px;
+    #bottom-shell > * { pointer-events: auto; }
+
+    /* Expanded Tray (Only 1 category visible at a time) */
+    #dock-tray {
+      width: min(560px, 100%);
+      padding: 8px 10px 10px;
+      background: var(--bg-panel-strong);
+      animation: slideUp 0.16s ease-out;
     }
-    .dock-title {
-      font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .dock-items { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tray-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 7px; padding-bottom: 5px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    #tray-title { font-size: 11px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--accent); }
+    .tray-items {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.4) transparent;
+      justify-content: center;
+    }
     .card-btn {
-      position: relative; width: 76px; padding: 6px 5px; border-radius: 7px;
-      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.28);
+      position: relative; flex: 0 0 82px; padding: 7px 5px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28);
       color: var(--text); cursor: pointer; text-align: center; transition: all 0.14s;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
     }
     .card-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); background: #17253a; }
-    .card-btn.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.4); background: #0c2d48; }
-    .card-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .card-icon { font-size: 18px; line-height: 1.1; }
-    .card-name { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .card-cost { font-size: 10px; font-weight: 800; color: #fbbf24; }
+    .card-btn.active { border-color: #38bdf8; box-shadow: 0 0 0 2px var(--accent-glow); background: #0c2d48; }
+    .card-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .card-icon { font-size: 20px; line-height: 1.15; }
+    .card-name { font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .card-cost { font-size: 10.5px; font-weight: 800; color: #fbbf24; }
     .card-cd {
-      position: absolute; inset: 0; background: rgba(2, 6, 12, 0.72); border-radius: 6px;
+      position: absolute; inset: 0; background: rgba(2, 6, 12, 0.78); border-radius: 8px;
       display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #38bdf8;
+    }
+
+    /* Compact 3-Button Category Bar */
+    .dock-tabs {
+      display: flex; align-items: center; gap: 6px; padding: 5px 6px;
+      border-radius: 14px;
+    }
+    .tab-btn {
+      padding: 9px 15px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+      background: rgba(15, 23, 42, 0.85); color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); background: #172a45; }
+    .tab-btn.active {
+      background: linear-gradient(180deg, #0284c7, #0369a1);
+      border-color: #7dd3fc; color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
     }
 
     /* Result Stats */
     .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
-    .res-cell { background: rgba(30, 41, 59, 0.6); padding: 10px; border-radius: 8px; text-align: center; }
+    .res-cell { background: rgba(30, 41, 59, 0.65); padding: 10px; border-radius: 8px; text-align: center; }
     .res-cell span { display: block; font-size: 11px; color: var(--muted); }
     .res-cell strong { font-size: 18px; color: #fff; }
 
+    /* Mobile Responsive Overrides */
     @media (max-width: 768px) {
-      .card-btn { width: 62px; padding: 5px 3px; }
-      .card-name { font-size: 9px; }
-      #inspector { top: auto; bottom: 135px; right: 8px; width: 225px; padding: 10px; }
-      #wave-preview { display: none; }
-      .stats-strip { gap: 8px; padding: 6px 10px; }
+      .stats-strip { gap: 7px; padding: 5px 8px; width: 100%; justify-content: space-between; }
+      .controls-strip { width: 100%; justify-content: space-between; }
+      #center-top-slot { top: calc(96px + var(--safe-top)); }
+      #scout-popover { top: calc(96px + var(--safe-top)); }
+      .tray-items { justify-content: flex-start; }
+      .card-btn { flex: 0 0 74px; padding: 6px 4px; }
+      .tab-btn { padding: 9px 11px; font-size: 12px; flex: 1; justify-content: center; }
+      .dock-tabs { width: 100%; max-width: 420px; }
+
+      /* Inspector docks cleanly right above the bottom 3-tab bar on mobile */
+      #inspector {
+        top: auto;
+        right: 8px; left: 8px;
+        bottom: calc(64px + var(--safe-bottom));
+        width: auto;
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 11px 12px;
+      }
+      .insp-grid { grid-template-columns: repeat(4, 1fr); padding: 6px; margin: 6px 0 8px; }
+      #insp-actions { grid-template-columns: 1fr 1fr; }
     }
   </style>
 
@@ -246,7 +366,7 @@
       <div class="menu-tag">Tactical 3D Tower Defense</div>
       <h1 class="menu-title">FORTRESS COMMAND</h1>
       <p class="menu-desc">
-        Xây dựng mạng lưới pháo đài, triệu hồi quân đội và chỉ huy tác chiến bảo vệ Căn Cứ Hẻm Núi Thiết Giáp (Iron Canyon).
+        Xây dựng mạng lưới pháo đài 3D, điều quân đánh chặn thông minh và bảo vệ Căn Cứ Hẻm Núi Thiết Giáp (Iron Canyon).
       </p>
       <div class="menu-medals-bar">🎖️ Huy chương chỉ huy: <span id="menu-medals">0</span></div>
       <div class="menu-actions">
@@ -294,12 +414,19 @@
         <select id="gfx-quality">
           <option value="high">Cao (Đổ bóng sắc nét)</option>
           <option value="medium" selected>Trung bình (Cân bằng)</option>
-          <option value="low">Thấp (Tối ưu thiết bị yếu)</option>
+          <option value="low">Thấp (Tối ưu máy yếu)</option>
         </select>
       </div>
       <div class="setting-row" style="border:none;">
         <span>Xóa dữ liệu đã lưu</span>
         <button id="btn-reset-save" class="btn btn-danger">Đặt lại tiến trình</button>
+      </div>
+      <div id="reset-confirm-box" class="hidden" style="margin-top:8px;padding:10px;border-radius:8px;background:rgba(220,38,38,0.16);border:1px solid rgba(248,113,113,0.4);font-size:12.5px;">
+        <div style="margin-bottom:8px;">Bạn có chắc muốn xóa toàn bộ huy chương và nâng cấp?</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="btn-reset-cancel" class="btn" style="padding:5px 10px;font-size:12px;">Hủy</button>
+          <button id="btn-reset-confirm" class="btn btn-danger" style="padding:5px 10px;font-size:12px;">Xác nhận xóa</button>
+        </div>
       </div>
     </div>
   </div>
@@ -312,10 +439,15 @@
         <button id="btn-close-help" class="btn">✕</button>
       </div>
       <ul style="font-size:13px;line-height:1.65;color:#cbd5e1;padding-left:18px;margin:0 0 14px;">
-        <li><strong>Xây pháo:</strong> Chọn loại pháo ở thanh dưới rồi nhấp vào các <strong>bệ bê tông bát giác</strong> phát sáng trên bản đồ.</li>
-        <li><strong>Điều khiển quân:</strong> Triệu hồi lính từ thanh dưới. Nhấp vào lính để chọn, sau đó <strong>Chuột phải</strong> vào mặt đất (hoặc bấm nút <em>Di Chuyển</em> trên mobile) để điều quân giữ chốt.</li>
-        <li><strong>Địch bay (Drone):</strong> Bay trên không nên bỏ qua lính bộ binh/khiên. Dùng <strong>Pháo Cơ Bản, Gatling, Bắn Tỉa, Tesla hoặc Xạ Thủ</strong> để bắn hạ (Pháo Cối chỉ bắn mặt đất).</li>
-        <li><strong>Camera:</strong> Kéo chuột trái để xoay, cuộn chuột để zoom, dùng phím <strong>WASD</strong> hoặc kéo chuột phải để di chuyển bản đồ, phím <strong>Space</strong> để tạm dừng, phím <strong>R</strong> đặt lại góc nhìn.</li>
+        <li><strong>Giai đoạn chuẩn bị:</strong> Khi vào trận, quái chưa xuất hiện. Hãy theo dõi <strong>mũi tên chỉ đường 3D</strong>, xây pháo, triệu hồi quân rồi nhấn <strong>⚔️ BẮT ĐẦU TRẬN</strong>.</li>
+        <li><strong>Xây pháo & Quân đội:</strong> Nhấn vào 3 mục thu gọn ở đáy màn hình (<strong>🛡️ Công Trình</strong>, <strong>🪖 Quân Đội</strong>, <strong>⚡ Kỹ Năng</strong>) để mở khay chọn.</li>
+        <li><strong>AI Quân Đội thông minh:</strong> Quân triệu hồi tự động hành quân ra chốt chặn, chủ động lao ra đánh chặn địch trong tầm và quay về vị trí. Nhấp vào lính để điều quân, bật/tắt <em>Tự Động Đánh Chặn</em> hoặc <em>Tập Kết Toàn Quân</em>.</li>
+        <li><strong>Qua màn & Tự động:</strong> Hết đợt sẽ có nút <strong>▶ Qua Màn Mới</strong> và đồng hồ đếm ngược <strong>10 giây</strong> (có thể bật/tắt <strong>🔄 Tự động</strong> bất cứ lúc nào).</li>
+        <li><strong>Điều khiển Camera siêu mượt:</strong>
+          <br>• <strong>Điện thoại:</strong> Kéo 1 ngón để <em>di chuyển bản đồ</em>, 2 ngón để <em>phóng to/thu nhỏ & xoay 3D</em>.
+          <br>• <strong>Máy tính:</strong> Kéo chuột trái để <em>di chuyển bản đồ</em>, kéo chuột phải để <em>xoay 3D</em>, cuộn chuột để <em>zoom</em>, phím <strong>WASD</strong> trượt mượt.
+          <br>• Dùng nút <strong>✋ Kéo / 🔄 Xoay</strong> để đổi chế độ nhanh và nút <strong>🎯</strong> (hoặc phím <strong>R</strong>) để đặt lại góc nhìn toàn cảnh.
+        </li>
       </ul>
       <div style="text-align:right;">
         <button id="btn-ok-help" class="btn btn-primary">Đã hiểu, sẵn sàng chiến đấu!</button>
@@ -326,7 +458,7 @@
   <!-- RESULT MODAL -->
   <div id="result-modal" class="modal-overlay hidden">
     <div class="panel modal-box" style="text-align:center;">
-      <h2 id="res-title" style="font-size:26px;margin:0 0 6px;">CHIẾN THẮNG!</h2>
+      <h2 id="res-title" style="font-size:24px;margin:0 0 6px;">CHIẾN THẮNG!</h2>
       <p id="res-subtitle" style="color:var(--muted);font-size:13px;margin:0 0 12px;"></p>
       <div class="menu-medals-bar">Phần thưởng: +<span id="res-medals">0</span> 🎖️ Huy chương</div>
       <div id="res-stats" class="res-grid"></div>
@@ -339,6 +471,7 @@
 
   <!-- IN-GAME HUD -->
   <div id="hud" class="hidden">
+    <!-- Top Bar -->
     <div class="top-bar">
       <div class="panel stats-strip">
         <div class="stat-pill" title="Máu Căn Cứ">
@@ -346,7 +479,7 @@
           <div class="hp-bar-mini"><div id="hud-hp-bar"></div></div>
           <span id="hud-hp">1000/1000</span>
         </div>
-        <div class="stat-pill" style="color:#fbbf24;" title="Tài nguyên chiến trường">
+        <div class="stat-pill" style="color:#fbbf24;" title="Tài nguyên">
           <span>⚙️</span><span id="hud-gold">300</span>
         </div>
         <div class="stat-pill" style="color:#38bdf8;">
@@ -361,52 +494,95 @@
       </div>
 
       <div class="panel controls-strip">
-        <button id="btn-next-wave" class="btn btn-success">▶ Gọi Đợt</button>
+        <button id="btn-cam-mode" class="btn btn-toggle-on" title="Chế độ kéo 1 ngón / chuột trái">✋ Kéo</button>
+        <button id="btn-reset-cam" class="btn" title="Đặt lại góc nhìn toàn cảnh (R)">🎯</button>
         <button id="btn-pause" class="btn" title="Tạm dừng (Space)">⏸</button>
         <button id="btn-speed" class="btn" title="Tốc độ trận đấu">1x</button>
+        <button id="btn-auto-wave" class="btn btn-toggle-on" title="Tự động qua màn sau 10s">🔄 Tự động</button>
+        <button id="btn-toggle-arrows" class="btn btn-toggle-on" title="Hiện/Ẩn mũi tên chỉ đường quái">🧭</button>
+        <button id="btn-toggle-scout" class="btn" title="Trinh sát đợt tiếp theo">📡</button>
         <button id="btn-help" class="btn" title="Hướng dẫn">?</button>
         <button id="btn-menu-ingame" class="btn" title="Về Menu">☰</button>
       </div>
     </div>
 
-    <div id="boss-bar-wrap" class="panel hidden">
-      <div id="boss-name">⚠️ CHỈ HUY HỦY DIỆT (BOSS)</div>
-      <div class="boss-track"><div id="boss-hp-fill"></div></div>
+    <!-- Center-Top Dedicated Wave / Boss / Mode Slot -->
+    <div id="center-top-slot">
+      <!-- Wave 0 Prep Banner -->
+      <div id="prep-banner" class="panel hidden">
+        <div class="prep-info">
+          <strong>🛡️ GIAI ĐOẠN CHUẨN BỊ</strong>
+          <span>Xây pháo & điều quân tự do trước khi mở cổng!</span>
+        </div>
+        <button id="btn-start-battle" class="btn btn-success">⚔️ BẮT ĐẦU TRẬN</button>
+      </div>
+
+      <!-- Wave Intermission Banner -->
+      <div id="intermission-banner" class="panel hidden">
+        <div class="inter-row">
+          <span id="inter-status" class="inter-status">⏳ Tự động qua màn sau 10s...</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-inter-auto" class="btn btn-toggle-on" style="padding:5px 9px;font-size:11.5px;">🔄 Tự động: BẬT</button>
+            <button id="btn-next-wave" class="btn btn-success" style="padding:5px 11px;font-size:12px;">▶ Qua Màn Mới</button>
+          </div>
+        </div>
+        <div id="inter-progress-wrap" class="inter-progress">
+          <div id="inter-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Boss HP Bar -->
+      <div id="boss-bar-wrap" class="panel hidden">
+        <div id="boss-name">⚠️ CHỈ HUY HỦY DIỆT (BOSS)</div>
+        <div class="boss-track"><div id="boss-hp-fill"></div></div>
+      </div>
+
+      <!-- Active Placement / Move / Skill Banner -->
+      <div id="mode-banner" class="panel hidden">
+        <span id="mode-text">Chọn vị trí trên bản đồ...</span>
+        <button id="btn-cancel-mode" class="btn btn-danger" style="padding:4px 8px;font-size:11px;">Hủy</button>
+      </div>
+
+      <!-- Toast Alert -->
+      <div id="alert-banner"></div>
     </div>
 
-    <div id="wave-preview" class="panel"></div>
-
-    <div id="mode-banner" class="panel hidden">
-      <span id="mode-text">Chọn vị trí trên bản đồ...</span>
-      <button id="btn-cancel-mode" class="btn btn-danger" style="padding:4px 8px;font-size:11px;">Hủy (Esc)</button>
+    <!-- Wave Scout Popover -->
+    <div id="scout-popover" class="panel hidden">
+      <h4>
+        <span id="scout-title">📡 Trinh sát Đợt 1</span>
+        <button id="btn-close-scout" class="btn" style="padding:2px 6px;font-size:11px;">✕</button>
+      </h4>
+      <div id="scout-content"></div>
     </div>
 
-    <div id="alert-banner"></div>
-
+    <!-- Non-Overlapping Inspector Drawer -->
     <div id="inspector" class="panel hidden">
       <div class="insp-head">
         <div>
           <h3 id="insp-title">Pháo Cơ Bản</h3>
-          <div id="insp-sub">Cấp 1</div>
+          <div id="insp-sub">Cấp 1/3</div>
         </div>
-        <button id="btn-close-insp" class="btn" style="padding:3px 7px;font-size:11px;">✕</button>
+        <button id="btn-close-insp" class="btn" style="padding:3px 8px;font-size:11px;">✕</button>
       </div>
       <div id="insp-stats" class="insp-grid"></div>
       <div id="insp-actions"></div>
     </div>
 
-    <div class="bottom-dock">
-      <div class="panel dock-group">
-        <div class="dock-title">🛡️ Xây Công Trình</div>
-        <div id="tower-bar" class="dock-items"></div>
+    <!-- Collapsible Bottom Tactical Dock -->
+    <div id="bottom-shell">
+      <div id="dock-tray" class="panel hidden">
+        <div class="tray-header">
+          <span id="tray-title">🛡️ XÂY CÔNG TRÌNH</span>
+          <button id="btn-close-tray" class="btn" style="padding:2px 8px;font-size:11px;">✕</button>
+        </div>
+        <div id="tray-items" class="tray-items"></div>
       </div>
-      <div class="panel dock-group">
-        <div class="dock-title">🪖 Triệu Hồi Quân</div>
-        <div id="unit-bar" class="dock-items"></div>
-      </div>
-      <div class="panel dock-group">
-        <div class="dock-title">⚡ Kỹ Năng Chỉ Huy</div>
-        <div id="skill-bar" class="dock-items"></div>
+
+      <div class="panel dock-tabs">
+        <button id="tab-towers" class="tab-btn">🛡️ Công Trình</button>
+        <button id="tab-units" class="tab-btn">🪖 Quân Đội</button>
+        <button id="tab-skills" class="tab-btn">⚡ Kỹ Năng</button>
       </div>
     </div>
   </div>
@@ -440,60 +616,60 @@
       towers: {
         autocannon: {
           id: 'autocannon', name: 'Pháo Cơ Bản', icon: '🔫', cost: 80,
-          range: 13, damage: 24, fireRate: 1.5, splash: 0, antiAir: true,
-          projSpeed: 42, color: 0x64748b, desc: 'Cân bằng, bắn cả bộ & không'
+          range: 13.5, damage: 25, fireRate: 1.55, splash: 0, antiAir: true,
+          projSpeed: 46, color: 0x64748b, desc: 'Cân bằng, bắn cả bộ & không'
         },
         gatling: {
           id: 'gatling', name: 'Gatling', icon: '⚙️', cost: 120,
-          range: 11, damage: 11, fireRate: 5.2, splash: 0, antiAir: true,
-          projSpeed: 54, color: 0xd97706, desc: 'Tốc độ cực cao, dọn địch đông'
+          range: 11.5, damage: 12, fireRate: 5.2, splash: 0, antiAir: true,
+          projSpeed: 58, color: 0xd97706, desc: 'Tốc độ cực cao, dọn địch đông'
         },
         sniper: {
           id: 'sniper', name: 'Bắn Tỉa', icon: '🎯', cost: 160,
-          range: 24, damage: 115, fireRate: 0.48, splash: 0, antiAir: true, armorPierce: 0.85,
-          projSpeed: 95, color: 0x0ea5e9, desc: 'Tầm siêu xa, xuyên giáp cực mạnh'
+          range: 24.5, damage: 120, fireRate: 0.48, splash: 0, antiAir: true, armorPierce: 0.85,
+          projSpeed: 98, color: 0x0ea5e9, desc: 'Tầm siêu xa, xuyên giáp cực mạnh'
         },
         mortar: {
           id: 'mortar', name: 'Pháo Cối', icon: '💣', cost: 180,
-          range: 18, damage: 72, fireRate: 0.55, splash: 4.5, antiAir: false,
+          range: 18.5, damage: 76, fireRate: 0.56, splash: 4.6, antiAir: false,
           projSpeed: 24, color: 0x4d7c0f, desc: 'Nổ diện rộng (Chỉ bắn mặt đất)'
         },
         tesla: {
           id: 'tesla', name: 'Tháp Điện', icon: '⚡', cost: 200,
-          range: 12.5, damage: 40, fireRate: 1.05, chain: 3, slow: 0.42, antiAir: true,
+          range: 13.0, damage: 42, fireRate: 1.08, chain: 3, slow: 0.42, antiAir: true,
           projSpeed: 0, color: 0x38bdf8, desc: 'Sét lan 3 mục tiêu + làm chậm'
         }
       },
       units: {
         infantry: {
-          id: 'infantry', name: 'Bộ Binh', icon: '🪖', cost: 60, cd: 4,
-          hp: 160, armor: 0.1, damage: 18, fireRate: 1.4, range: 6.5, speed: 5.4,
-          antiAir: false, blockSlots: 2, color: 0x2563eb, desc: 'Giữ tuyến cân bằng'
+          id: 'infantry', name: 'Bộ Binh', icon: '🪖', cost: 60, cd: 3.5,
+          hp: 175, armor: 0.12, damage: 20, fireRate: 1.45, range: 6.5, speed: 5.8,
+          antiAir: false, blockSlots: 2, color: 0x2563eb, desc: 'Cơ động, chủ động đánh chặn'
         },
         shield: {
-          id: 'shield', name: 'Lính Khiên', icon: '🛡️', cost: 90, cd: 6,
-          hp: 380, armor: 0.42, damage: 14, fireRate: 0.9, range: 2.6, speed: 3.9,
-          antiAir: false, blockSlots: 3, color: 0x0284c7, desc: 'Chống chịu cực tốt, chặn 3 địch'
+          id: 'shield', name: 'Lính Khiên', icon: '🛡️', cost: 90, cd: 5.5,
+          hp: 400, armor: 0.45, damage: 16, fireRate: 0.95, range: 2.8, speed: 4.4,
+          antiAir: false, blockSlots: 3, color: 0x0284c7, desc: 'Giáp dày, chặn cùng lúc 3 địch'
         },
         marksman: {
-          id: 'marksman', name: 'Xạ Thủ', icon: '🏹', cost: 100, cd: 6,
-          hp: 105, armor: 0.05, damage: 34, fireRate: 1.0, range: 13.5, speed: 5.2,
+          id: 'marksman', name: 'Xạ Thủ', icon: '🏹', cost: 100, cd: 5.5,
+          hp: 115, armor: 0.06, damage: 36, fireRate: 1.05, range: 14.0, speed: 5.5,
           antiAir: true, blockSlots: 1, color: 0x16a34a, desc: 'Tầm xa, bắn hạ cả Drone bay'
         },
         engineer: {
-          id: 'engineer', name: 'Kỹ Sư', icon: '🔧', cost: 110, cd: 8,
-          hp: 130, armor: 0.15, damage: 10, fireRate: 1.1, range: 5.5, speed: 4.8,
+          id: 'engineer', name: 'Kỹ Sư', icon: '🔧', cost: 110, cd: 7.5,
+          hp: 145, armor: 0.15, damage: 11, fireRate: 1.1, range: 5.8, speed: 5.2,
           antiAir: false, blockSlots: 1, isEngineer: true, color: 0xeab308,
-          desc: 'Hồi máu đồng đội + tăng 18% tốc bắn pháo gần'
+          desc: 'Tự sửa đồng đội & tăng 18% tốc bắn pháo'
         }
       },
       enemies: {
-        raider: { name: 'Bộ Binh Địch', hp: 85, speed: 4.2, armor: 0.05, damage: 12, baseDmg: 45, reward: 18, scale: 1.0, flying: false, color: 0x991b1b },
-        scout:  { name: 'Trinh Sát Nhanh', hp: 58, speed: 7.4, armor: 0.0, damage: 10, baseDmg: 35, reward: 16, scale: 0.9, flying: false, color: 0xea580c },
-        armored:{ name: 'Thiết Giáp', hp: 230, speed: 3.1, armor: 0.45, damage: 22, baseDmg: 80, reward: 32, scale: 1.25, flying: false, color: 0x475569 },
-        tank:   { name: 'Xe Tăng Hạng Nặng', hp: 540, speed: 2.1, armor: 0.52, damage: 45, baseDmg: 160, reward: 65, scale: 1.5, flying: false, color: 0x3f3f46 },
-        drone:  { name: 'Drone Bay', hp: 115, speed: 5.5, armor: 0.1, damage: 15, baseDmg: 55, reward: 28, scale: 1.0, flying: true, color: 0x7c3aed },
-        boss:   { name: 'CHỈ HUY HỦY DIỆT', hp: 2400, speed: 1.65, armor: 0.42, damage: 85, baseDmg: 500, reward: 260, scale: 2.3, flying: false, isBoss: true, color: 0x7f1d1d }
+        raider:  { name: 'Bộ Binh Địch', hp: 85, speed: 4.2, armor: 0.05, damage: 12, baseDmg: 45, reward: 18, scale: 1.0, flying: false, color: 0xb91c1c },
+        scout:   { name: 'Trinh Sát Nhanh', hp: 58, speed: 7.4, armor: 0.0, damage: 10, baseDmg: 35, reward: 16, scale: 0.95, flying: false, color: 0xea580c },
+        armored: { name: 'Thiết Giáp', hp: 230, speed: 3.1, armor: 0.45, damage: 22, baseDmg: 80, reward: 32, scale: 1.25, flying: false, color: 0x475569 },
+        tank:    { name: 'Xe Tăng Hạng Nặng', hp: 540, speed: 2.1, armor: 0.52, damage: 45, baseDmg: 160, reward: 65, scale: 1.5, flying: false, color: 0x3f3f46 },
+        drone:   { name: 'Drone Bay', hp: 115, speed: 5.5, armor: 0.1, damage: 15, baseDmg: 55, reward: 28, scale: 1.0, flying: true, color: 0x7c3aed },
+        boss:    { name: 'CHỈ HUY HỦY DIỆT', hp: 2400, speed: 1.65, armor: 0.42, damage: 85, baseDmg: 500, reward: 260, scale: 2.3, flying: false, isBoss: true, color: 0x7f1d1d }
       },
       waves: [
         { groups: [{ type: 'raider', count: 8, interval: 1.1 }] },
@@ -508,9 +684,9 @@
         { groups: [{ type: 'tank', count: 5, interval: 1.8 }, { type: 'drone', count: 10, interval: 0.8 }, { type: 'boss', count: 1, interval: 3.0 }, { type: 'armored', count: 10, interval: 0.9 }] }
       ],
       skills: {
-        barrage:  { id: 'barrage', name: 'Pháo Kích', icon: '☄️', cd: 28, desc: 'Gọi 6 quả pháo nổ diện rộng tại điểm chỉ định' },
-        repair:   { id: 'repair', name: 'Sửa Chữa', icon: '💚', cd: 25, desc: 'Hồi 220 máu căn cứ & 60% máu toàn quân' },
-        overclock:{ id: 'overclock', name: 'Tăng Tốc', icon: '⚡', cd: 30, desc: '+45% tốc độ bắn toàn pháo trong 8 giây' }
+        barrage:   { id: 'barrage', name: 'Pháo Kích', icon: '☄️', cd: 28, desc: 'Gọi 6 quả pháo nổ diện rộng tại điểm chỉ định' },
+        repair:    { id: 'repair', name: 'Sửa Chữa', icon: '💚', cd: 25, desc: 'Hồi 220 máu căn cứ & 60% máu toàn quân' },
+        overclock: { id: 'overclock', name: 'Tăng Tốc', icon: '⚡', cd: 30, desc: '+45% tốc độ bắn toàn pháo trong 8 giây' }
       },
       metaUpgrades: [
         { id: 'baseHp', name: 'Gia Cố Căn Cứ', desc: '+180 Máu tối đa cho căn cứ mỗi cấp', max: 5, cost: lvl => 30 + lvl * 25 },
@@ -525,7 +701,7 @@
        ========================================================================= */
     class SaveManager {
       constructor() {
-        this.key = 'fortress_command_save_v1';
+        this.key = 'fortress_command_save_v2';
         this.data = this.load();
       }
       getDefault() {
@@ -587,15 +763,15 @@
         const bufferSize = this.ctx.sampleRate * 2;
         const buf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buf.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.32;
         const noise = this.ctx.createBufferSource();
         noise.buffer = buf;
         noise.loop = true;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 260;
+        filter.frequency.value = 240;
         this.ambGain = this.ctx.createGain();
-        this.ambGain.gain.value = this.ambVol * 0.14;
+        this.ambGain.gain.value = this.ambVol * 0.12;
         noise.connect(filter).connect(this.ambGain).connect(this.ctx.destination);
         noise.start();
       }
@@ -603,7 +779,7 @@
         this.sfxVol = sfx;
         this.ambVol = amb;
         if (this.ambGain && this.ctx) {
-          this.ambGain.gain.setTargetAtTime(amb * 0.14, this.ctx.currentTime, 0.1);
+          this.ambGain.gain.setTargetAtTime(amb * 0.12, this.ctx.currentTime, 0.1);
         }
       }
       canPlay(name, minGapMs = 55) {
@@ -623,10 +799,10 @@
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = type === 'gatling' ? 'sawtooth' : 'triangle';
-          const startFreq = type === 'gatling' ? 240 : (type === 'rifle' ? 420 : 185);
+          const startFreq = type === 'gatling' ? 240 : (type === 'rifle' ? 430 : 190);
           osc.frequency.setValueAtTime(startFreq, t);
           osc.frequency.exponentialRampToValueAtTime(42, t + 0.09);
-          gain.gain.setValueAtTime((type === 'gatling' ? 0.12 : 0.18) * v, t);
+          gain.gain.setValueAtTime((type === 'gatling' ? 0.11 : 0.17) * v, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
           osc.connect(gain).connect(this.ctx.destination);
           osc.start(t); osc.stop(t + 0.1);
@@ -634,9 +810,9 @@
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(760, t);
-          osc.frequency.exponentialRampToValueAtTime(70, t + 0.22);
-          gain.gain.setValueAtTime(0.24 * v, t);
+          osc.frequency.setValueAtTime(780, t);
+          osc.frequency.exponentialRampToValueAtTime(68, t + 0.22);
+          gain.gain.setValueAtTime(0.23 * v, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
           osc.connect(gain).connect(this.ctx.destination);
           osc.start(t); osc.stop(t + 0.25);
@@ -652,7 +828,7 @@
           flt.frequency.setValueAtTime(type === 'explosion' ? 380 : 520, t);
           flt.frequency.exponentialRampToValueAtTime(60, t + dur);
           const g = this.ctx.createGain();
-          g.gain.setValueAtTime((type === 'explosion' ? 0.42 : 0.26) * v, t);
+          g.gain.setValueAtTime((type === 'explosion' ? 0.4 : 0.25) * v, t);
           g.gain.exponentialRampToValueAtTime(0.001, t + dur);
           src.connect(flt).connect(g).connect(this.ctx.destination);
           src.start(t);
@@ -671,8 +847,8 @@
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(type === 'build' ? 320 : 480, t);
-          osc.frequency.setValueAtTime(type === 'build' ? 480 : 720, t + 0.07);
+          osc.frequency.setValueAtTime(type === 'build' ? 330 : 490, t);
+          osc.frequency.setValueAtTime(type === 'build' ? 495 : 740, t + 0.07);
           g.gain.setValueAtTime(0.18 * v, t);
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
           osc.connect(g).connect(this.ctx.destination);
@@ -692,10 +868,84 @@
     }
 
     /* =========================================================================
-       4. PROCEDURAL PBR TEXTURES & 3D MODEL FACTORY
+       4. PROCEDURAL PBR TEXTURES & HIGH-DETAIL 3D MODEL FACTORY
        ========================================================================= */
     const TextureFactory = {
-      makeNoiseTexture(baseHex, varAmt, repeat = 1, streaks = false) {
+      makeTerrainTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4a5539';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 420; i++) {
+          const x = Math.random() * 512, y = Math.random() * 512;
+          const r = 10 + Math.random() * 34;
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(88, 102, 62, 0.22)' : 'rgba(66, 58, 42, 0.2)';
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        const img = ctx.getImageData(0, 0, 512, 512);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const n = (Math.random() - 0.5) * 22;
+          d[i] = Math.min(255, Math.max(0, d[i] + n));
+          d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+          d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 14);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      makeRoadTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#47433e';
+        ctx.fillRect(0, 0, 256, 256);
+        // Side shoulders
+        ctx.fillStyle = '#5c554c';
+        ctx.fillRect(0, 0, 26, 256);
+        ctx.fillRect(230, 0, 26, 256);
+        // Subtle asphalt grain
+        for (let i = 0; i < 1800; i++) {
+          const v = 50 + Math.floor(Math.random() * 40);
+          ctx.fillStyle = `rgba(${v},${v},${v},0.28)`;
+          ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        }
+        // Center dashed tactical lane markings
+        ctx.fillStyle = 'rgba(226, 200, 130, 0.42)';
+        ctx.fillRect(123, 18, 10, 82);
+        ctx.fillRect(123, 146, 10, 82);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 4);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      makeHazardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#18181b';
+        for (let i = -256; i < 512; i += 48) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0); ctx.lineTo(i + 24, 0);
+          ctx.lineTo(i + 280, 256); ctx.lineTo(i + 256, 256);
+          ctx.closePath(); ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      makeMetalTexture(baseHex, varAmt = 24, repeat = 1) {
         const c = document.createElement('canvas');
         c.width = 256; c.height = 256;
         const ctx = c.getContext('2d');
@@ -711,10 +961,11 @@
           d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
         }
         ctx.putImageData(img, 0, 0);
-        if (streaks) {
-          ctx.fillStyle = 'rgba(0,0,0,0.12)';
-          for (let i = 0; i < 14; i++) ctx.fillRect(0, Math.random() * 256, 256, 2);
-        }
+        // Panel seams & rivets
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(4, 4, 248, 248);
+        ctx.beginPath(); ctx.moveTo(0, 128); ctx.lineTo(256, 128); ctx.stroke();
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeat, repeat);
@@ -725,23 +976,24 @@
 
     const SharedMaterials = {
       init() {
-        const groundTex = TextureFactory.makeNoiseTexture(0x4b533b, 32, 16);
-        const roadTex = TextureFactory.makeNoiseTexture(0x6b5c49, 42, 6, true);
-        const concreteTex = TextureFactory.makeNoiseTexture(0x64748b, 26, 2);
-        const steelTex = TextureFactory.makeNoiseTexture(0x334155, 22, 1, true);
-        const rockTex = TextureFactory.makeNoiseTexture(0x524c44, 48, 3);
-
-        this.ground = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92, metalness: 0.04 });
-        this.road = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0.02 });
-        this.concrete = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.78, metalness: 0.12 });
-        this.darkSteel = new THREE.MeshStandardMaterial({ map: steelTex, roughness: 0.42, metalness: 0.78 });
-        this.gunmetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.85 });
-        this.rock = new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.94, metalness: 0.05 });
+        this.ground = new THREE.MeshStandardMaterial({ map: TextureFactory.makeTerrainTexture(), roughness: 0.92, metalness: 0.04 });
+        this.road = new THREE.MeshStandardMaterial({ map: TextureFactory.makeRoadTexture(), roughness: 0.88, metalness: 0.05 });
+        this.hazard = new THREE.MeshStandardMaterial({ map: TextureFactory.makeHazardTexture(), roughness: 0.55, metalness: 0.25 });
+        this.concrete = new THREE.MeshStandardMaterial({ map: TextureFactory.makeMetalTexture(0x64748b, 26, 2), roughness: 0.78, metalness: 0.14 });
+        this.darkSteel = new THREE.MeshStandardMaterial({ map: TextureFactory.makeMetalTexture(0x2d3a4b, 20, 1), roughness: 0.38, metalness: 0.8 });
+        this.gunmetal = new THREE.MeshStandardMaterial({ color: 0x182230, roughness: 0.32, metalness: 0.88 });
+        this.brass = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.82 });
+        this.rock = new THREE.MeshStandardMaterial({ map: TextureFactory.makeMetalTexture(0x574c42, 42, 2), roughness: 0.95, metalness: 0.04 });
+        this.rockDark = new THREE.MeshStandardMaterial({ color: 0x3f3730, roughness: 0.95, metalness: 0.05 });
+        this.sandbag = new THREE.MeshStandardMaterial({ color: 0x8f7e63, roughness: 0.95, metalness: 0.02 });
         this.wood = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
-        this.foliage = new THREE.MeshStandardMaterial({ color: 0x2d4c2b, roughness: 0.88 });
-        this.glowCyan = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.6, roughness: 0.2 });
-        this.glowRed = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.5, roughness: 0.2 });
-        this.glowAmber = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 1.2, roughness: 0.3 });
+        this.foliage = new THREE.MeshStandardMaterial({ color: 0x2a4d2c, roughness: 0.86 });
+        this.foliageLight = new THREE.MeshStandardMaterial({ color: 0x3a6638, roughness: 0.84 });
+        this.glowCyan = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.7, roughness: 0.2 });
+        this.glowRed = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.6, roughness: 0.2 });
+        this.glowAmber = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 1.4, roughness: 0.25 });
+        this.glowGreen = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 1.5, roughness: 0.2 });
+        this.rotorDisc = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
       }
     };
 
@@ -774,239 +1026,450 @@
     const ModelFactory = {
       buildFortress() {
         const g = new THREE.Group();
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 5.2, 2.2, 8), SharedMaterials.concrete);
-        base.position.y = 1.1; base.castShadow = true; base.receiveShadow = true;
+        // Lower sloped armored foundation
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.7, 2.0, 8), SharedMaterials.concrete);
+        base.position.y = 1.0; base.castShadow = true; base.receiveShadow = true;
         g.add(base);
 
-        const upper = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.6, 1.8, 8), SharedMaterials.darkSteel);
-        upper.position.y = 3.0; upper.castShadow = true; upper.receiveShadow = true;
-        g.add(upper);
+        // Mid armored citadel deck
+        const mid = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.1, 1.6, 8), SharedMaterials.darkSteel);
+        mid.position.y = 2.8; mid.castShadow = true; mid.receiveShadow = true;
+        g.add(mid);
 
-        // 4 corner defensive bastions
+        // Central glowing reactor core dome
+        const coreRing = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.22, 10, 24), SharedMaterials.gunmetal);
+        coreRing.rotation.x = Math.PI / 2; coreRing.position.y = 3.65;
+        g.add(coreRing);
+        const core = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), SharedMaterials.glowCyan);
+        core.position.y = 3.55;
+        g.add(core);
+
+        // 4 Corner Defensive Bastions with glowing cyan energy pylons
         for (let i = 0; i < 4; i++) {
           const ang = (i * Math.PI) / 2 + Math.PI / 4;
-          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.05, 3.2, 6), SharedMaterials.concrete);
-          b.position.set(Math.cos(ang) * 3.8, 1.6, Math.sin(ang) * 3.8);
-          b.castShadow = true; b.receiveShadow = true;
-          g.add(b);
-          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.4, 6), SharedMaterials.glowCyan);
-          cap.position.set(Math.cos(ang) * 3.8, 3.3, Math.sin(ang) * 3.8);
-          g.add(cap);
+          const bx = Math.cos(ang) * 4.1, bz = Math.sin(ang) * 4.1;
+          const bastion = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 3.2, 6), SharedMaterials.concrete);
+          bastion.position.set(bx, 1.6, bz); bastion.castShadow = true; bastion.receiveShadow = true;
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.35, 6), SharedMaterials.darkSteel);
+          collar.position.set(bx, 3.25, bz);
+          const pylon = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), SharedMaterials.glowCyan);
+          pylon.position.set(bx, 3.85, bz);
+          g.add(bastion, collar, pylon);
         }
 
-        // Blast gate facing road (-X)
-        const gate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.2, 2.4), SharedMaterials.gunmetal);
-        gate.position.set(-4.3, 1.1, 0); gate.castShadow = true;
-        g.add(gate);
+        // Reinforced Blast Gate facing road (-X) with hazard stripes
+        const gateFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.5, 3.2), SharedMaterials.darkSteel);
+        gateFrame.position.set(-4.6, 1.25, 0); gateFrame.castShadow = true;
+        const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.0, 2.4), SharedMaterials.gunmetal);
+        gateDoor.position.set(-5.05, 1.0, 0);
+        const hazardStrip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 2.6), SharedMaterials.hazard);
+        hazardStrip.position.set(-5.08, 2.2, 0);
+        g.add(gateFrame, gateDoor, hazardStrip);
 
-        // Rotating radar mast
+        // Rotating Dual-Dish Radar Array
         const radarGroup = new THREE.Group();
-        radarGroup.position.y = 4.2;
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 8), SharedMaterials.gunmetal);
-        const dish = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 0.16), SharedMaterials.glowCyan);
-        dish.position.y = 0.7;
-        radarGroup.add(mast, dish);
+        radarGroup.position.y = 4.65;
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 1.5, 8), SharedMaterials.gunmetal);
+        const crossBar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.2, 0.2), SharedMaterials.darkSteel);
+        crossBar.position.y = 0.72;
+        const dishL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.18, 0.25, 12), SharedMaterials.glowCyan);
+        dishL.rotation.z = Math.PI / 2; dishL.position.set(-1.35, 0.72, 0);
+        const dishR = dishL.clone(); dishR.position.x = 1.35;
+        radarGroup.add(mast, crossBar, dishL, dishR);
         g.add(radarGroup);
-        g.userData.radar = radarGroup;
+
+        g.userData = { radar: radarGroup, core };
         return g;
       },
 
       buildTower(type) {
         const root = new THREE.Group();
-        const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 0.9, 8), SharedMaterials.concrete);
-        ped.position.y = 0.45; ped.castShadow = true; ped.receiveShadow = true;
-        root.add(ped);
+        // Octagonal armored pedestal
+        const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.58, 0.55, 8), SharedMaterials.concrete);
+        pedBase.position.y = 0.28; pedBase.castShadow = true; pedBase.receiveShadow = true;
+        const pedCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.25, 0.42, 8), SharedMaterials.darkSteel);
+        pedCollar.position.y = 0.76; pedCollar.castShadow = true;
+        root.add(pedBase, pedCollar);
 
-        const trimMat = new THREE.MeshStandardMaterial({ color: CONFIG.towers[type].color, roughness: 0.42, metalness: 0.65 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: CONFIG.towers[type].color, roughness: 0.38, metalness: 0.68 });
         const head = new THREE.Group();
-        head.position.y = 1.15;
+        head.position.y = 1.25;
         root.add(head);
+
+        // Visual upgrade groups (unlocked at Lv2 & Lv3)
+        const lv2Group = new THREE.Group(); lv2Group.visible = false;
+        const lv3Group = new THREE.Group(); lv3Group.visible = false;
+        head.add(lv2Group, lv3Group);
 
         let recoilParts = [];
         let spinPart = null;
 
         if (type === 'autocannon') {
-          const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.85, 1.5), trimMat);
-          body.castShadow = true; head.add(body);
+          const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.96, 0.72, 6), trimMat);
+          turret.castShadow = true; head.add(turret);
+          const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.95), SharedMaterials.darkSteel);
+          cheekL.position.set(-0.78, 0.02, -0.05); cheekL.castShadow = true;
+          const cheekR = cheekL.clone(); cheekR.position.x = 0.78;
+          head.add(cheekL, cheekR);
+
           for (const sx of [-0.28, 0.28]) {
-            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.75, 8), SharedMaterials.gunmetal);
-            barrel.rotation.x = Math.PI / 2;
-            barrel.position.set(sx, 0.08, 1.05);
-            barrel.castShadow = true;
-            head.add(barrel);
-            recoilParts.push(barrel);
+            const barrelGrp = new THREE.Group();
+            barrelGrp.position.set(sx, 0.08, 0.95);
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1.75, 10), SharedMaterials.gunmetal);
+            b.rotation.x = Math.PI / 2; b.castShadow = true;
+            const brake = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.28, 8), SharedMaterials.darkSteel);
+            brake.rotation.x = Math.PI / 2; brake.position.z = 0.85;
+            barrelGrp.add(b, brake);
+            head.add(barrelGrp);
+            recoilParts.push(barrelGrp);
           }
-          const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.35), SharedMaterials.glowCyan);
-          sensor.position.set(0, 0.52, 0.2); head.add(sensor);
+          const optic = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.38), SharedMaterials.glowCyan);
+          optic.position.set(0, 0.48, 0.2); head.add(optic);
+
+          // Lv2: Armored side fins + dual ammo drums
+          for (const sx of [-0.98, 0.98]) {
+            const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.45, 10), SharedMaterials.brass);
+            drum.rotation.z = Math.PI / 2; drum.position.set(sx, -0.04, -0.15);
+            lv2Group.add(drum);
+          }
+          // Lv3: Center heavy energy rail + glowing visor
+          const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 1.8), SharedMaterials.glowCyan);
+          topRail.position.set(0, 0.42, 0.9);
+          lv3Group.add(topRail);
         } else if (type === 'gatling') {
-          const mount = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.25), trimMat);
-          mount.castShadow = true; head.add(mount);
-          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 10), SharedMaterials.darkSteel);
-          drum.rotation.z = Math.PI / 2; drum.position.set(-0.75, -0.05, 0); head.add(drum);
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.76, 1.3), trimMat);
+          housing.castShadow = true; head.add(housing);
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.72, 12), SharedMaterials.brass);
+          drum.rotation.z = Math.PI / 2; drum.position.set(-0.78, -0.06, -0.1); head.add(drum);
+          const vent = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.8), SharedMaterials.glowAmber);
+          vent.position.set(0.62, 0.05, -0.15); head.add(vent);
+
           const cluster = new THREE.Group();
-          cluster.position.set(0, 0.05, 1.25);
+          cluster.position.set(0, 0.05, 1.28);
           for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2;
-            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 6), SharedMaterials.gunmetal);
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.95, 6), SharedMaterials.gunmetal);
             b.rotation.x = Math.PI / 2;
             b.position.set(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0);
             b.castShadow = true;
             cluster.add(b);
           }
+          const clamp1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 12), SharedMaterials.darkSteel);
+          clamp1.rotation.x = Math.PI / 2; clamp1.position.z = 0.55;
+          const clamp2 = clamp1.clone(); clamp2.position.z = -0.35;
+          cluster.add(clamp1, clamp2);
           head.add(cluster);
           spinPart = cluster;
+
+          // Lv2: Second ammo drum + shield plate
+          const drumR = drum.clone(); drumR.position.x = 0.78;
+          const shield = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.65, 0.12), SharedMaterials.darkSteel);
+          shield.position.set(0, 0.28, 0.68);
+          lv2Group.add(drumR, shield);
+          // Lv3: Glowing overcharge heat coils
+          const coil = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.06, 8, 16), SharedMaterials.glowAmber);
+          coil.position.set(0, 0.05, 1.35);
+          lv3Group.add(coil);
         } else if (type === 'sniper') {
-          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 1.1, 6), SharedMaterials.darkSteel);
-          pillar.position.y = 0.25; pillar.castShadow = true; root.add(pillar);
-          head.position.y = 1.95;
-          const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.72, 1.75), trimMat);
+          const tripod = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.92, 1.05, 6), SharedMaterials.darkSteel);
+          tripod.position.y = 1.3; tripod.castShadow = true; root.add(tripod);
+          head.position.y = 2.05;
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.62, 1.8), trimMat);
           body.castShadow = true; head.add(body);
-          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 3.1, 8), SharedMaterials.gunmetal);
-          barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.05, 1.75); barrel.castShadow = true;
-          head.add(barrel); recoilParts.push(barrel);
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 2.2), SharedMaterials.glowCyan);
-          rail.position.set(0, 0.22, 1.45); head.add(rail);
-        } else if (type === 'mortar') {
-          const shield = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.95, 1.55), trimMat);
-          shield.castShadow = true; head.add(shield);
-          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.44, 1.8, 12), SharedMaterials.gunmetal);
-          tube.rotation.x = Math.PI / 3.4; tube.position.set(0, 0.65, 0.55); tube.castShadow = true;
-          head.add(tube); recoilParts.push(tube);
-        } else if (type === 'tesla') {
-          const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.75, 2.5, 10), SharedMaterials.darkSteel);
-          spire.position.y = 1.25; spire.castShadow = true; head.add(spire);
-          for (let i = 0; i < 3; i++) {
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68 - i * 0.12, 0.09, 8, 16), SharedMaterials.glowAmber);
-            ring.rotation.x = Math.PI / 2; ring.position.y = 0.75 + i * 0.55; head.add(ring);
+          const railGrp = new THREE.Group();
+          railGrp.position.set(0, 0.04, 1.8);
+          const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 3.0), SharedMaterials.gunmetal);
+          railTop.position.y = 0.11; railTop.castShadow = true;
+          const railBot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 3.0), SharedMaterials.gunmetal);
+          railBot.position.y = -0.11;
+          const plasmaCore = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.7), SharedMaterials.glowCyan);
+          railGrp.add(railTop, railBot, plasmaCore);
+          head.add(railGrp);
+          recoilParts.push(railGrp);
+
+          const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.9, 8), SharedMaterials.darkSteel);
+          scope.rotation.x = Math.PI / 2; scope.position.set(0.32, 0.42, 0.35);
+          head.add(scope);
+
+          // Lv2: Side stabilizer fins
+          for (const sx of [-0.58, 0.58]) {
+            const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 1.5), SharedMaterials.darkSteel);
+            fin.position.set(sx, 0, -0.1);
+            lv2Group.add(fin);
           }
-          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 14), SharedMaterials.glowCyan);
-          orb.position.y = 2.75; head.add(orb);
+          // Lv3: Twin plasma capacitor rings
+          for (const rz of [1.2, 2.2]) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 14), SharedMaterials.glowCyan);
+            ring.position.set(0, 0.04, rz);
+            lv3Group.add(ring);
+          }
+        } else if (type === 'mortar') {
+          const shield = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.95, 1.55), trimMat);
+          shield.castShadow = true; head.add(shield);
+          const tubeGrp = new THREE.Group();
+          tubeGrp.position.set(0, 0.65, 0.52);
+          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.45, 1.9, 14), SharedMaterials.gunmetal);
+          tube.rotation.x = Math.PI / 3.4; tube.castShadow = true;
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.42, 0.25, 14), SharedMaterials.brass);
+          collar.rotation.x = Math.PI / 3.4; collar.position.set(0, 0.56, 0.72);
+          tubeGrp.add(tube, collar);
+          head.add(tubeGrp);
+          recoilParts.push(tubeGrp);
+
+          // Brass shells stacked on base
+          for (const sx of [-0.62, -0.35]) {
+            const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.48, 8), SharedMaterials.brass);
+            shell.position.set(sx, 0.6, -0.58); head.add(shell);
+          }
+          // Lv2: Heavy blast skirt
+          const skirt = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.35, 0.16), SharedMaterials.hazard);
+          skirt.position.set(0, -0.25, 0.82);
+          lv2Group.add(skirt);
+          // Lv3: Twin side rocket pods
+          for (const sx of [-1.05, 1.05]) {
+            const pod = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.52, 0.72), SharedMaterials.darkSteel);
+            pod.position.set(sx, 0.25, -0.1);
+            lv3Group.add(pod);
+          }
+        } else if (type === 'tesla') {
+          const gen = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.88, 2.55, 10), SharedMaterials.darkSteel);
+          gen.position.y = 1.28; gen.castShadow = true; head.add(gen);
+          for (let i = 0; i < 3; i++) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.74 - i * 0.13, 0.095, 10, 18), SharedMaterials.glowAmber);
+            ring.rotation.x = Math.PI / 2; ring.position.y = 0.78 + i * 0.58; head.add(ring);
+          }
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 16), SharedMaterials.glowCyan);
+          orb.position.y = 2.85; head.add(orb);
           spinPart = orb;
+
+          // Lv2: 4 vertical copper arc rods
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2;
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.1, 6), SharedMaterials.brass);
+            rod.position.set(Math.cos(a) * 0.92, 1.05, Math.sin(a) * 0.92);
+            lv2Group.add(rod);
+          }
+          // Lv3: Orbiting plasma halo
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.055, 8, 24), SharedMaterials.glowCyan);
+          halo.rotation.x = Math.PI / 2; halo.position.y = 2.85;
+          lv3Group.add(halo);
         }
 
         // Invisible clickable hitbox
         const hit = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.5, 1.5, 3.4, 8),
+          new THREE.CylinderGeometry(1.55, 1.55, 3.6, 8),
           new THREE.MeshBasicMaterial({ visible: false })
         );
-        hit.position.y = 1.7;
+        hit.position.y = 1.8;
         root.add(hit);
 
-        root.userData = { head, recoilParts, spinPart, hitbox: hit, muzzleOffset: type === 'tesla' ? 3.8 : 1.7 };
+        root.userData = {
+          head, recoilParts, spinPart, hitbox: hit, lv2Group, lv3Group,
+          muzzleOffset: type === 'tesla' ? 4.0 : (type === 'sniper' ? 2.15 : 1.7)
+        };
         return root;
       },
 
       buildUnit(type) {
         const cfg = CONFIG.units[type];
         const g = new THREE.Group();
-        const armorMat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.48, metalness: 0.35 });
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.24), SharedMaterials.gunmetal);
-        legL.position.set(-0.16, 0.33, 0); legL.castShadow = true;
-        const legR = legL.clone(); legR.position.x = 0.16;
+        const armorMat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.42, metalness: 0.45 });
 
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.38), armorMat);
-        torso.position.y = 1.0; torso.castShadow = true;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), SharedMaterials.darkSteel);
-        head.position.y = 1.56; head.castShadow = true;
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.18), SharedMaterials.glowCyan);
-        visor.position.set(0, 1.57, 0.17);
-        g.add(legL, legR, torso, head, visor);
+        // Articulated legs with boots
+        const legL = new THREE.Group(); legL.position.set(-0.17, 0.62, 0);
+        const legLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.62, 8), SharedMaterials.gunmetal);
+        legLMesh.position.y = -0.31; legLMesh.castShadow = true;
+        const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.3), SharedMaterials.darkSteel);
+        bootL.position.set(0, -0.56, 0.05);
+        legL.add(legLMesh, bootL);
 
+        const legR = legL.clone(); legR.position.x = 0.17;
+
+        // Armored torso + chest rig + shoulder pauldrons
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.68, 0.36), armorMat);
+        torso.position.y = 0.98; torso.castShadow = true;
+        const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.12), SharedMaterials.darkSteel);
+        chestPlate.position.set(0, 1.02, 0.2);
+
+        const pauldronL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), armorMat);
+        pauldronL.scale.set(1, 0.85, 1); pauldronL.position.set(-0.38, 1.24, 0);
+        const pauldronR = pauldronL.clone(); pauldronR.position.x = 0.38;
+
+        // Tactical helmet + glowing cyan visor
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), SharedMaterials.darkSteel);
+        head.position.y = 1.54; head.castShadow = true;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.11, 0.18), SharedMaterials.glowCyan);
+        visor.position.set(0, 1.55, 0.17);
+
+        g.add(legL, legR, torso, chestPlate, pauldronL, pauldronR, head, visor);
+
+        let orbitRing = null;
         if (type === 'shield') {
-          const shield = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.14), SharedMaterials.darkSteel);
-          shield.position.set(0, 0.92, 0.42); shield.castShadow = true;
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 0.16), SharedMaterials.glowCyan);
-          trim.position.set(0, 1.15, 0.43);
-          g.add(shield, trim);
+          pauldronL.scale.set(1.3, 1.1, 1.2);
+          pauldronR.scale.set(1.3, 1.1, 1.2);
+          const shield = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.32, 0.14), SharedMaterials.darkSteel);
+          shield.position.set(0, 0.94, 0.46); shield.rotation.x = -0.08; shield.castShadow = true;
+          const viewport = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.17), SharedMaterials.glowCyan);
+          viewport.position.set(0, 1.22, 0.47);
+          const rim = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.12, 0.16), armorMat);
+          rim.position.set(0, 0.34, 0.46);
+          g.add(shield, viewport, rim);
         } else if (type === 'marksman') {
-          const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.35, 6), SharedMaterials.gunmetal);
-          rifle.rotation.x = Math.PI / 2; rifle.position.set(0.34, 1.02, 0.55); g.add(rifle);
+          const hood = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.3, 8), armorMat);
+          hood.position.set(0, 1.72, -0.04);
+          const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.55, 8), SharedMaterials.gunmetal);
+          rifle.rotation.x = Math.PI / 2; rifle.position.set(0.32, 1.02, 0.62);
+          const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), SharedMaterials.glowCyan);
+          scope.rotation.x = Math.PI / 2; scope.position.set(0.32, 1.12, 0.45);
+          g.add(hood, rifle, scope);
         } else if (type === 'engineer') {
           const pack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.55, 0.28), SharedMaterials.glowAmber);
-          pack.position.set(0, 1.02, -0.32); g.add(pack);
+          pack.position.set(0, 1.04, -0.32);
+          const wrench = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.72), SharedMaterials.brass);
+          wrench.position.set(0.34, 0.95, 0.34);
+          orbitRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.75, 0.035, 6, 20),
+            new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.7 })
+          );
+          orbitRing.rotation.x = Math.PI / 2; orbitRing.position.y = 1.15;
+          g.add(pack, wrench, orbitRing);
         } else {
-          const rifle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 0.95), SharedMaterials.gunmetal);
-          rifle.position.set(0.32, 0.98, 0.42); g.add(rifle);
+          const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.22), SharedMaterials.gunmetal);
+          pack.position.set(0, 1.02, -0.28);
+          const rifle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 1.05), SharedMaterials.gunmetal);
+          rifle.position.set(0.34, 0.98, 0.45);
+          g.add(pack, rifle);
         }
 
         const selRing = new THREE.Mesh(
-          new THREE.RingGeometry(0.68, 0.92, 24),
+          new THREE.RingGeometry(0.7, 0.96, 24),
           new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
         );
-        selRing.rotation.x = -Math.PI / 2; selRing.position.y = 0.06; selRing.visible = false;
+        selRing.rotation.x = -Math.PI / 2; selRing.position.y = 0.07; selRing.visible = false;
         g.add(selRing);
 
-        const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 2.0, 8), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.position.y = 1.0; g.add(hit);
+        const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 2.1, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = 1.05; g.add(hit);
 
-        const hpBar = createHealthBar3D(1.3, 2.2, false);
+        const hpBar = createHealthBar3D(1.3, 2.25, false);
         g.add(hpBar);
 
-        g.userData = { legL, legR, selRing, hitbox: hit, hpBar };
+        g.userData = { legL, legR, selRing, hitbox: hit, hpBar, orbitRing };
         return g;
       },
 
       buildEnemy(type) {
         const cfg = CONFIG.enemies[type];
         const g = new THREE.Group();
-        const mat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.46, metalness: 0.55 });
+        const mat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.42, metalness: 0.58 });
         let parts = {};
 
         if (type === 'tank' || type === 'boss') {
           const isBoss = type === 'boss';
           const s = isBoss ? 1.55 : 1.0;
-          const hull = new THREE.Mesh(new THREE.BoxGeometry(1.7 * s, 0.85 * s, 2.5 * s), mat);
+
+          // Hull with sloped glacis
+          const hull = new THREE.Mesh(new THREE.BoxGeometry(1.75 * s, 0.8 * s, 2.65 * s), mat);
           hull.position.y = 0.65 * s; hull.castShadow = true; hull.receiveShadow = true;
-          const treadL = new THREE.Mesh(new THREE.BoxGeometry(0.38 * s, 0.55 * s, 2.65 * s), SharedMaterials.gunmetal);
-          treadL.position.set(-0.92 * s, 0.35 * s, 0); treadL.castShadow = true;
-          const treadR = treadL.clone(); treadR.position.x = 0.92 * s;
-          const turret = new THREE.Mesh(new THREE.BoxGeometry(1.25 * s, 0.65 * s, 1.35 * s), SharedMaterials.darkSteel);
+          const glacis = new THREE.Mesh(new THREE.BoxGeometry(1.65 * s, 0.5 * s, 0.7 * s), SharedMaterials.darkSteel);
+          glacis.rotation.x = 0.45; glacis.position.set(0, 0.72 * s, 1.38 * s);
+          g.add(hull, glacis);
+
+          // Track pods with road wheels
+          for (const sx of [-0.95, 0.95]) {
+            const track = new THREE.Mesh(new THREE.BoxGeometry(0.42 * s, 0.58 * s, 2.8 * s), SharedMaterials.gunmetal);
+            track.position.set(sx * s, 0.34 * s, 0); track.castShadow = true;
+            g.add(track);
+          }
+
+          // Chamfered turret
+          const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.75 * s, 0.98 * s, 0.68 * s, 6), SharedMaterials.darkSteel);
           turret.position.y = 1.35 * s; turret.castShadow = true;
-          g.add(hull, treadL, treadR, turret);
+          g.add(turret);
 
           if (isBoss) {
             for (const sx of [-0.36, 0.36]) {
-              const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 2.6, 8), SharedMaterials.gunmetal);
-              b.rotation.x = Math.PI / 2; b.position.set(sx * s, 1.4 * s, 1.65 * s); g.add(b);
+              const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 2.9, 10), SharedMaterials.gunmetal);
+              b.rotation.x = Math.PI / 2; b.position.set(sx * s, 1.38 * s, 1.8 * s); b.castShadow = true;
+              const brake = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.4), SharedMaterials.darkSteel);
+              brake.position.set(sx * s, 1.38 * s, 3.2 * s);
+              g.add(b, brake);
             }
-            const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), SharedMaterials.glowRed);
+            // Shoulder missile pods
+            for (const sx of [-1.05, 1.05]) {
+              const pod = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.95), mat);
+              pod.position.set(sx * s, 1.6 * s, -0.2 * s);
+              g.add(pod);
+            }
+            const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), SharedMaterials.glowRed);
             core.position.set(0, 1.85 * s, 0); g.add(core);
             parts.core = core;
           } else {
-            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.0, 8), SharedMaterials.gunmetal);
-            b.rotation.x = Math.PI / 2; b.position.set(0, 1.35, 1.35); g.add(b);
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 2.2, 8), SharedMaterials.gunmetal);
+            b.rotation.x = Math.PI / 2; b.position.set(0, 1.35, 1.45);
+            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 4), SharedMaterials.gunmetal);
+            ant.position.set(-0.45, 2.0, -0.35);
+            g.add(b, ant);
           }
         } else if (type === 'drone') {
-          const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 1), mat);
-          body.scale.set(1.2, 0.55, 1.3); body.castShadow = true;
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), SharedMaterials.glowRed);
-          eye.position.set(0, -0.05, 0.55);
-          const rotor = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.2), SharedMaterials.gunmetal);
-          rotor.position.y = 0.45;
-          g.add(body, eye, rotor);
-          parts.rotor = rotor;
+          const pod = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 1), mat);
+          pod.scale.set(1.15, 0.55, 1.35); pod.castShadow = true;
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), SharedMaterials.glowRed);
+          eye.position.set(0, -0.05, 0.62);
+          g.add(pod, eye);
+
+          const rotors = [];
+          for (const [ax, az] of [[-0.85, -0.75], [0.85, -0.75], [-0.85, 0.75], [0.85, 0.75]]) {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.05), SharedMaterials.gunmetal);
+            arm.position.set(ax * 0.5, 0.1, az * 0.5);
+            arm.rotation.y = Math.atan2(ax, az);
+            const disc = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12), SharedMaterials.rotorDisc);
+            disc.rotation.x = -Math.PI / 2; disc.position.set(ax, 0.22, az);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 6), SharedMaterials.darkSteel);
+            hub.position.set(ax, 0.16, az);
+            g.add(arm, disc, hub);
+            rotors.push(disc);
+          }
+          parts.rotors = rotors;
         } else if (type === 'scout') {
-          const chassis = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.9, 6), mat);
-          chassis.rotation.x = Math.PI / 2; chassis.position.y = 0.55; chassis.castShadow = true;
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.14, 0.65), SharedMaterials.gunmetal);
-          wing.position.set(0, 0.48, -0.2);
-          g.add(chassis, wing);
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.52, 2.1, 6), mat);
+          nose.rotation.x = Math.PI / 2; nose.position.y = 0.62; nose.castShadow = true;
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.12, 0.62), SharedMaterials.darkSteel);
+          wing.position.set(0, 0.54, -0.25);
+          const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.35, 8), SharedMaterials.glowAmber);
+          thruster.rotation.x = Math.PI / 2; thruster.position.set(0, 0.6, -1.05);
+          g.add(nose, wing, thruster);
         } else {
+          // Raider & Armored Exo-Mech
           const s = cfg.scale;
-          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22 * s, 0.65 * s, 0.24 * s), SharedMaterials.gunmetal);
-          legL.position.set(-0.17 * s, 0.33 * s, 0); legL.castShadow = true;
-          const legR = legL.clone(); legR.position.x = 0.17 * s;
-          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66 * s, 0.78 * s, 0.42 * s), mat);
-          torso.position.y = 1.02 * s; torso.castShadow = true;
+          const legL = new THREE.Group(); legL.position.set(-0.18 * s, 0.65 * s, 0);
+          const lm = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * s, 0.11 * s, 0.65 * s, 8), SharedMaterials.gunmetal);
+          lm.position.y = -0.32 * s; lm.castShadow = true;
+          legL.add(lm);
+          const legR = legL.clone(); legR.position.x = 0.18 * s;
+
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68 * s, 0.78 * s, 0.44 * s), mat);
+          torso.position.y = 1.04 * s; torso.castShadow = true;
+          const pL = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.38 * s, 6), SharedMaterials.darkSteel);
+          pL.rotation.z = 0.5; pL.position.set(-0.46 * s, 1.32 * s, 0);
+          const pR = pL.clone(); pR.rotation.z = -0.5; pR.position.x = 0.46 * s;
+
           const head = new THREE.Mesh(new THREE.SphereGeometry(0.25 * s, 10, 10), SharedMaterials.darkSteel);
-          head.position.y = 1.6 * s; head.castShadow = true;
-          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.3 * s, 0.1 * s, 0.15 * s), SharedMaterials.glowRed);
-          eye.position.set(0, 1.6 * s, 0.18 * s);
-          g.add(legL, legR, torso, head, eye);
+          head.position.y = 1.62 * s; head.castShadow = true;
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.32 * s, 0.11 * s, 0.16 * s), SharedMaterials.glowRed);
+          eye.position.set(0, 1.62 * s, 0.19 * s);
+          g.add(legL, legR, torso, pL, pR, head, eye);
+
+          if (type === 'armored') {
+            const chestCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.2 * s, 0), SharedMaterials.glowRed);
+            chestCore.position.set(0, 1.06 * s, 0.25 * s);
+            g.add(chestCore);
+          }
           parts.legL = legL; parts.legR = legR;
         }
 
-        const barY = type === 'boss' ? 4.4 : (type === 'tank' ? 2.8 : (type === 'drone' ? 1.3 : 2.3));
+        const barY = type === 'boss' ? 4.6 : (type === 'tank' ? 2.9 : (type === 'drone' ? 1.35 : 2.35));
         const hpBar = createHealthBar3D(type === 'boss' ? 3.2 : 1.4, barY, true);
         g.add(hpBar);
 
@@ -1025,7 +1488,7 @@
         this.particles = [];
         this.beams = [];
         this.boxGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
-        this.ringGeo = new THREE.RingGeometry(0.3, 0.55, 20);
+        this.ringGeo = new THREE.RingGeometry(0.3, 0.55, 22);
       }
       setQuality(q) {
         this.maxParticles = q === 'low' ? 60 : (q === 'medium' ? 120 : 180);
@@ -1047,12 +1510,12 @@
         }
       }
       spawnShockwave(pos, radius, color = 0xf97316) {
-        const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+        const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.88 });
         const ring = new THREE.Mesh(this.ringGeo, mat);
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(pos.x, 0.18, pos.z);
+        ring.position.set(pos.x, 0.2, pos.z);
         this.scene.add(ring);
-        this.particles.push({ mesh: ring, isRing: true, targetScale: radius * 1.85, life: 0.35, maxLife: 0.35 });
+        this.particles.push({ mesh: ring, isRing: true, targetScale: radius * 1.85, life: 0.36, maxLife: 0.36 });
       }
       spawnLightning(p1, p2, color = 0x38bdf8) {
         const pts = [];
@@ -1117,13 +1580,13 @@
     }
 
     /* =========================================================================
-       6. SCENE & ENVIRONMENT MODULE
+       6. SCENE, ENVIRONMENT & ANIMATED 3D PATH ARROWS MODULE
        ========================================================================= */
     class SceneManager {
       constructor(container, quality) {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x8ba3b8);
-        this.scene.fog = new THREE.FogExp2(0x8ba3b8, 0.0085);
+        this.scene.background = new THREE.Color(0x9ab0c4);
+        this.scene.fog = new THREE.FogExp2(0x9ab0c4, 0.0075);
 
         this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 220);
         this.camera.position.set(4, 34, 38);
@@ -1132,25 +1595,43 @@
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.08;
+        this.renderer.toneMappingExposure = 1.1;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         container.appendChild(this.renderer.domElement);
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.08;
+        this.controls.dampingFactor = 0.07;
+        this.controls.screenSpacePanning = false; // Slide cleanly along XZ ground plane
+        this.controls.rotateSpeed = 0.72;
+        this.controls.zoomSpeed = 1.15;
         this.controls.maxPolarAngle = Math.PI / 2.28;
-        this.controls.minPolarAngle = 0.35;
+        this.controls.minPolarAngle = 0.32;
         this.controls.minDistance = 14;
         this.controls.maxDistance = 68;
         this.controls.target.set(0, 0, 0);
+
+        this.camMode = 'pan'; // 'pan' | 'rotate'
+        this.camResetAnim = null;
+        this.applyCameraMode();
+
+        // Cancel smooth reset lerp immediately if user grabs the camera
+        this.controls.addEventListener('start', () => {
+          this.camResetAnim = null;
+        });
 
         SharedMaterials.init();
         this.setupLights();
         this.applyQuality(quality);
 
         this.padObjects = [];
+        this.pathArrows = [];
+        this.pathSegments = [];
+        this.totalPathLen = 0;
+        this.arrowsVisible = true;
+
         this.buildEnvironment();
+        this.buildPathArrows();
         this.createHelpers();
 
         window.addEventListener('resize', () => {
@@ -1161,23 +1642,23 @@
       }
 
       setupLights() {
-        const hemi = new THREE.HemisphereLight(0xdbeafe, 0x3b4231, 0.85);
+        const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x3b4231, 0.9);
         this.scene.add(hemi);
 
-        this.sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
-        this.sun.position.set(28, 46, 22);
+        this.sun = new THREE.DirectionalLight(0xffe9c2, 2.35);
+        this.sun.position.set(30, 48, 24);
         this.sun.castShadow = true;
         this.sun.shadow.camera.left = -42;
         this.sun.shadow.camera.right = 42;
         this.sun.shadow.camera.top = 38;
         this.sun.shadow.camera.bottom = -38;
         this.sun.shadow.camera.near = 10;
-        this.sun.shadow.camera.far = 120;
+        this.sun.shadow.camera.far = 125;
         this.sun.shadow.bias = -0.0005;
         this.scene.add(this.sun);
 
-        const rim = new THREE.DirectionalLight(0x60a5fa, 0.45);
-        rim.position.set(-30, 18, -28);
+        const rim = new THREE.DirectionalLight(0x60a5fa, 0.5);
+        rim.position.set(-32, 18, -28);
         this.scene.add(rim);
       }
 
@@ -1194,35 +1675,43 @@
 
       buildEnvironment() {
         // Main Battlefield Ground
-        this.groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), SharedMaterials.ground);
+        this.groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), SharedMaterials.ground);
         this.groundPlane.rotation.x = -Math.PI / 2;
         this.groundPlane.receiveShadow = true;
         this.scene.add(this.groundPlane);
 
-        // Enemy Road Mesh along waypoints
+        // Enemy Paved Road with raised stone curbs
         const wps = CONFIG.waypoints;
         for (let i = 0; i < wps.length - 1; i++) {
           const a = wps[i], b = wps[i + 1];
           const len = a.distanceTo(b);
           const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
-          const road = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, len + 3.6), SharedMaterials.road);
-          road.position.set(mid.x, 0.04, mid.z);
-          road.lookAt(b.x, 0.04, b.z);
+          const roadGrp = new THREE.Group();
+          roadGrp.position.set(mid.x, 0.04, mid.z);
+          roadGrp.lookAt(b.x, 0.04, b.z);
+
+          const road = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.08, len + 3.8), SharedMaterials.road);
           road.receiveShadow = true;
-          this.scene.add(road);
+          const curbL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, len + 3.6), SharedMaterials.concrete);
+          curbL.position.set(-2.05, 0.06, 0); curbL.receiveShadow = true;
+          const curbR = curbL.clone(); curbR.position.x = 2.05;
+          roadGrp.add(road, curbL, curbR);
+          this.scene.add(roadGrp);
         }
 
-        // Enemy Spawn Portal / Canyon Trench Gate
+        // Reinforced Enemy Spawn Tunnel / Gate
         const spawnArch = new THREE.Group();
         spawnArch.position.copy(CONFIG.spawnPos);
-        const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.2, 1.4), SharedMaterials.darkSteel);
-        pillarL.position.set(0, 2.1, -2.6); pillarL.castShadow = true;
-        const pillarR = pillarL.clone(); pillarR.position.z = 2.6;
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 6.8), SharedMaterials.darkSteel);
-        lintel.position.set(0, 4.4, 0); lintel.castShadow = true;
-        const warnLight = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 3.8), SharedMaterials.glowRed);
-        warnLight.position.set(0.65, 4.4, 0);
-        spawnArch.add(pillarL, pillarR, lintel, warnLight);
+        const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.4, 1.5), SharedMaterials.darkSteel);
+        pillarL.position.set(0, 2.2, -2.7); pillarL.castShadow = true;
+        const pillarR = pillarL.clone(); pillarR.position.z = 2.7;
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, 7.2), SharedMaterials.darkSteel);
+        lintel.position.set(0, 4.6, 0); lintel.castShadow = true;
+        const hazard = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.3, 6.8), SharedMaterials.hazard);
+        hazard.position.set(0, 4.05, 0);
+        const warnLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 3.8), SharedMaterials.glowRed);
+        warnLight.position.set(0.85, 4.65, 0);
+        spawnArch.add(pillarL, pillarR, lintel, hazard, warnLight);
         this.scene.add(spawnArch);
 
         // Player Fortress
@@ -1230,37 +1719,44 @@
         this.fortress.position.copy(CONFIG.basePos);
         this.scene.add(this.fortress);
 
-        // Tactical Build Pads
+        // Glowing Octagonal Armored Build Pads
         CONFIG.buildPads.forEach(([x, z], idx) => {
           const padGroup = new THREE.Group();
-          padGroup.position.set(x, 0.06, z);
-          const slab = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.9, 0.18, 8), SharedMaterials.concrete);
-          slab.receiveShadow = true; slab.castShadow = true;
-          const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide });
-          const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.48, 8), ringMat);
-          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.11;
-          padGroup.add(slab, ring);
+          padGroup.position.set(x, 0.08, z);
+          const baseBevel = new THREE.Mesh(new THREE.CylinderGeometry(1.72, 2.02, 0.2, 8), SharedMaterials.darkSteel);
+          baseBevel.receiveShadow = true; baseBevel.castShadow = true;
+          const slab = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.62, 0.14, 8), SharedMaterials.concrete);
+          slab.position.y = 0.14; slab.receiveShadow = true;
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+          const ring = new THREE.Mesh(new THREE.RingGeometry(1.18, 1.44, 8), ringMat);
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.22;
+          padGroup.add(baseBevel, slab, ring);
           this.scene.add(padGroup);
 
           slab.userData = { isPad: true, padIndex: idx };
-          this.padObjects.push({ index: idx, pos: new THREE.Vector3(x, 0, z), mesh: slab, ring, occupied: false, tower: null });
+          baseBevel.userData = { isPad: true, padIndex: idx };
+          this.padObjects.push({ index: idx, pos: new THREE.Vector3(x, 0, z), mesh: slab, baseMesh: baseBevel, ring, occupied: false, tower: null });
         });
 
-        // Surrounding Canyon Cliffs, Boulders & Pine Trees
+        // Stratified Canyon Cliffs
         const cliffCoords = [
           [-34, -26, 10, 8], [-20, -30, 12, 9], [-4, -31, 14, 10], [14, -30, 14, 9], [32, -24, 12, 10],
-          [-34, 24, 12, 8], [-16, 29, 14, 9], [4, 29, 14, 8], [24, 26, 12, 9], [36, 8, 10, 9], [36, -8, 10, 9]
+          [-34, 24, 12, 8], [-16, 29, 14, 9], [4, 29, 14, 8], [24, 26, 12, 9], [36, 9, 10, 9], [36, -9, 10, 9]
         ];
         cliffCoords.forEach(([x, z, r, h]) => {
-          const cliff = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.65, 1), SharedMaterials.rock);
-          cliff.scale.set(1.2, h / (r * 0.65), 1.0);
-          cliff.position.set(x, h * 0.35, z);
-          cliff.rotation.y = Math.random() * Math.PI;
-          cliff.castShadow = true; cliff.receiveShadow = true;
-          this.scene.add(cliff);
+          const grp = new THREE.Group();
+          grp.position.set(x, 0, z);
+          const lower = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.68, 1), SharedMaterials.rockDark);
+          lower.scale.set(1.25, h * 0.55 / (r * 0.68), 1.05);
+          lower.position.y = h * 0.22; lower.castShadow = true; lower.receiveShadow = true;
+          const upper = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.48, 1), SharedMaterials.rock);
+          upper.scale.set(1.15, h * 0.5 / (r * 0.48), 0.95);
+          upper.position.set(0.6, h * 0.56, -0.4); upper.castShadow = true;
+          grp.add(lower, upper);
+          this.scene.add(grp);
         });
 
-        // Pine trees around perimeter & safe zones
+        // Multi-tiered Stylized Pine Trees
         const treeCoords = [
           [-26, -3], [-27, 8], [-25, 16], [-11, -22], [1, -21], [17, -21],
           [26, -18], [26, 15], [16, 20], [-2, 23], [-14, 23], [28, -9], [28, 9]
@@ -1269,55 +1765,139 @@
           const tree = new THREE.Group();
           tree.position.set(x, 0, z);
           const s = 0.85 + Math.random() * 0.45;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.28 * s, 1.4 * s, 6), SharedMaterials.wood);
-          trunk.position.y = 0.7 * s; trunk.castShadow = true;
-          const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.15 * s, 2.2 * s, 7), SharedMaterials.foliage);
-          c1.position.y = 2.0 * s; c1.castShadow = true;
-          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.85 * s, 1.8 * s, 7), SharedMaterials.foliage);
-          c2.position.y = 3.2 * s; c2.castShadow = true;
-          tree.add(trunk, c1, c2);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.28 * s, 1.3 * s, 6), SharedMaterials.wood);
+          trunk.position.y = 0.65 * s; trunk.castShadow = true;
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.25 * s, 1.8 * s, 7), SharedMaterials.foliage);
+          c1.position.y = 1.8 * s; c1.castShadow = true;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.95 * s, 1.6 * s, 7), SharedMaterials.foliageLight);
+          c2.position.y = 2.85 * s; c2.castShadow = true;
+          const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.6 * s, 1.2 * s, 7), SharedMaterials.foliage);
+          c3.position.y = 3.75 * s; c3.castShadow = true;
+          tree.add(trunk, c1, c2, c3);
           this.scene.add(tree);
+        });
+
+        // Tactical Sandbag Emplacements near road corners
+        const sandbagSpots = [[-10.5, -10.5], [0.5, 8.5], [12.5, -8.5], [19, -3.5], [19, 3.5]];
+        sandbagSpots.forEach(([x, z]) => {
+          const sb = new THREE.Group();
+          sb.position.set(x, 0, z);
+          for (let i = 0; i < 3; i++) {
+            const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 4, 6), SharedMaterials.sandbag);
+            bag.rotation.z = Math.PI / 2;
+            bag.position.set((i - 1) * 0.65, 0.2, 0);
+            bag.castShadow = true;
+            sb.add(bag);
+          }
+          this.scene.add(sb);
         });
       }
 
+      /* ---------- Animated 3D Enemy Path Direction Arrows ---------- */
+      buildPathArrows() {
+        const wps = CONFIG.waypoints;
+        this.pathSegments = [];
+        this.totalPathLen = 0;
+        for (let i = 0; i < wps.length - 1; i++) {
+          const a = wps[i], b = wps[i + 1];
+          const len = a.distanceTo(b);
+          this.pathSegments.push({ a, b, len, startDist: this.totalPathLen });
+          this.totalPathLen += len;
+        }
+
+        // Build sleek chevron arrow shape
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0.85);
+        shape.lineTo(0.72, -0.35);
+        shape.lineTo(0.32, -0.35);
+        shape.lineTo(0, 0.22);
+        shape.lineTo(-0.32, -0.35);
+        shape.lineTo(-0.72, -0.35);
+        shape.closePath();
+
+        const arrowGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false });
+        arrowGeo.rotateX(Math.PI / 2);
+
+        this.arrowGroup = new THREE.Group();
+        this.scene.add(this.arrowGroup);
+
+        const count = 22;
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide
+          });
+          const mesh = new THREE.Mesh(arrowGeo, mat);
+          this.arrowGroup.add(mesh);
+          this.pathArrows.push({ mesh, offset: (i / count) * this.totalPathLen });
+        }
+      }
+
+      updatePathArrows(dt, prominent = true) {
+        this.arrowGroup.visible = this.arrowsVisible;
+        if (!this.arrowsVisible) return;
+
+        const speed = prominent ? 7.5 : 5.2;
+        const baseOpacity = prominent ? 0.88 : 0.34;
+        const pulse = Math.sin(performance.now() * 0.005) * 0.14;
+        const col = prominent ? 0x38bdf8 : 0xf59e0b;
+
+        for (const arrow of this.pathArrows) {
+          arrow.offset = (arrow.offset + speed * dt) % this.totalPathLen;
+          // Find segment
+          let seg = this.pathSegments[this.pathSegments.length - 1];
+          for (const s of this.pathSegments) {
+            if (arrow.offset >= s.startDist && arrow.offset <= s.startDist + s.len) {
+              seg = s; break;
+            }
+          }
+          const t = (arrow.offset - seg.startDist) / Math.max(0.01, seg.len);
+          arrow.mesh.position.lerpVectors(seg.a, seg.b, t);
+          arrow.mesh.position.y = 0.22;
+          arrow.mesh.lookAt(seg.b.x, 0.22, seg.b.z);
+          arrow.mesh.material.color.setHex(col);
+          arrow.mesh.material.opacity = Math.max(0.15, Math.min(0.95, baseOpacity + pulse));
+        }
+      }
+
       createHelpers() {
-        // Range indicator circle
         this.rangeRing = new THREE.Mesh(
           new THREE.RingGeometry(0.96, 1.0, 48),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
         );
         this.rangeRing.rotation.x = -Math.PI / 2;
-        this.rangeRing.position.y = 0.16;
+        this.rangeRing.position.y = 0.18;
         this.rangeRing.visible = false;
         this.scene.add(this.rangeRing);
 
         this.rangeDisc = new THREE.Mesh(
           new THREE.CircleGeometry(1, 48),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.11, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
         );
         this.rangeDisc.rotation.x = -Math.PI / 2;
-        this.rangeDisc.position.y = 0.14;
+        this.rangeDisc.position.y = 0.16;
         this.rangeDisc.visible = false;
         this.scene.add(this.rangeDisc);
 
-        // Artillery targeting reticle
         this.targetReticle = new THREE.Mesh(
           new THREE.RingGeometry(5.6, 6.2, 36),
           new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
         );
         this.targetReticle.rotation.x = -Math.PI / 2;
-        this.targetReticle.position.y = 0.22;
+        this.targetReticle.position.y = 0.24;
         this.targetReticle.visible = false;
         this.scene.add(this.targetReticle);
       }
 
       showRange(pos, radius, color = 0x38bdf8) {
-        this.rangeRing.position.set(pos.x, 0.18, pos.z);
+        this.rangeRing.position.set(pos.x, 0.2, pos.z);
         this.rangeRing.scale.set(radius, radius, 1);
         this.rangeRing.material.color.setHex(color);
         this.rangeRing.visible = true;
 
-        this.rangeDisc.position.set(pos.x, 0.16, pos.z);
+        this.rangeDisc.position.set(pos.x, 0.18, pos.z);
         this.rangeDisc.scale.set(radius, radius, 1);
         this.rangeDisc.material.color.setHex(color);
         this.rangeDisc.visible = true;
@@ -1326,15 +1906,90 @@
         this.rangeRing.visible = false;
         this.rangeDisc.visible = false;
       }
-      resetCamera() {
-        this.camera.position.set(4, 34, 38);
-        this.controls.target.set(0, 0, 0);
+
+      applyCameraMode() {
+        if (this.camMode === 'pan') {
+          this.controls.mouseButtons = {
+            LEFT: THREE.MOUSE.PAN,
+            MIDDLE: THREE.MOUSE.DOLLY,
+            RIGHT: THREE.MOUSE.ROTATE
+          };
+          this.controls.touches = {
+            ONE: THREE.TOUCH.PAN,
+            TWO: THREE.TOUCH.DOLLY_ROTATE
+          };
+        } else {
+          this.controls.mouseButtons = {
+            LEFT: THREE.MOUSE.ROTATE,
+            MIDDLE: THREE.MOUSE.DOLLY,
+            RIGHT: THREE.MOUSE.PAN
+          };
+          this.controls.touches = {
+            ONE: THREE.TOUCH.ROTATE,
+            TWO: THREE.TOUCH.DOLLY_PAN
+          };
+        }
+      }
+
+      toggleCameraMode() {
+        this.camMode = this.camMode === 'pan' ? 'rotate' : 'pan';
+        this.applyCameraMode();
+        return this.camMode;
+      }
+
+      resetCamera(smooth = true) {
+        const targetPos = new THREE.Vector3(4, 34, 38);
+        const targetLook = new THREE.Vector3(0, 0, 0);
+        if (!smooth) {
+          this.camResetAnim = null;
+          this.camera.position.copy(targetPos);
+          this.controls.target.copy(targetLook);
+          this.controls.update();
+          return;
+        }
+        this.camResetAnim = {
+          elapsed: 0,
+          duration: 0.45,
+          startPos: this.camera.position.clone(),
+          startTarget: this.controls.target.clone(),
+          endPos: targetPos,
+          endTarget: targetLook
+        };
+      }
+
+      updateCamera(dt) {
+        // 1. Smooth camera reset interpolation
+        if (this.camResetAnim) {
+          this.camResetAnim.elapsed += dt;
+          const t = Math.min(1, this.camResetAnim.elapsed / this.camResetAnim.duration);
+          const ease = 1 - Math.pow(1 - t, 3); // Cubic ease-out
+          this.camera.position.lerpVectors(this.camResetAnim.startPos, this.camResetAnim.endPos, ease);
+          this.controls.target.lerpVectors(this.camResetAnim.startTarget, this.camResetAnim.endTarget, ease);
+          if (t >= 1) this.camResetAnim = null;
+        }
+
+        // 2. Dynamic pan speed scaled to camera altitude/distance
+        const dist = this.camera.position.distanceTo(this.controls.target);
+        this.controls.panSpeed = THREE.MathUtils.clamp(dist * 0.036, 0.55, 2.2);
+
         this.controls.update();
+
+        // 3. Soft edge clamping: shift both target & camera equally to preserve angle
+        const clampedX = THREE.MathUtils.clamp(this.controls.target.x, -32, 32);
+        const clampedZ = THREE.MathUtils.clamp(this.controls.target.z, -24, 24);
+        const dx = clampedX - this.controls.target.x;
+        const dz = clampedZ - this.controls.target.z;
+        if (dx !== 0 || dz !== 0) {
+          this.controls.target.x = clampedX;
+          this.controls.target.z = clampedZ;
+          this.camera.position.x += dx;
+          this.camera.position.z += dz;
+        }
       }
     }
 
     /* =========================================================================
-       7. MAIN GAME ENGINE (Combat, AI, Waves, Economy, Input, UI)
+       7. MAIN GAME ENGINE (Combat, Smart Unit AI, Waves, UI)
        ========================================================================= */
     class GameEngine {
       constructor() {
@@ -1347,6 +2002,7 @@
         this.mode = 'campaign'; // campaign | survival
         this.paused = false;
         this.speed = 1;
+        this.autoWave = true;
 
         this.towers = [];
         this.units = [];
@@ -1354,16 +2010,21 @@
         this.projectiles = [];
         this.pendingSpawns = [];
 
-        this.selectedEntity = null; // { kind: 'tower'|'unit', ref }
-        this.activeAction = null;   // { type: 'build', towerId } | { type: 'skill', skillId } | { type: 'moveUnit', unit }
+        this.selectedEntity = null;
+        this.activeAction = null;
+        this.activeTab = null; // null | 'towers' | 'units' | 'skills'
         this.unitCooldowns = {};
         this.skillCooldowns = { barrage: 0, repair: 0, overclock: 0 };
         this.overclockTimer = 0;
 
         this.keys = {};
+        this.panVel = new THREE.Vector3();
+        this.activePointers = new Map();
+        this.hadMultiTouch = false;
         this.raycaster = new THREE.Raycaster();
         this.pointer = new THREE.Vector2();
         this.rightDownPos = null;
+        this.leftDownPos = null;
 
         this.bindUI();
         this.bindInputs();
@@ -1389,8 +2050,8 @@
         this.maxPop = 8;
 
         this.waveNum = 0;
-        this.waveActive = false;
-        this.waveCountdown = 6.0;
+        this.wavePhase = 'prep'; // 'prep' | 'combat' | 'intermission'
+        this.waveCountdown = 10.0;
         this.stats = { kills: 0, dmgDealt: 0, towersBuilt: 0, unitsTrained: 0 };
         this.skillCooldowns = { barrage: 0, repair: 0, overclock: 0 };
         this.unitCooldowns = {};
@@ -1403,11 +2064,12 @@
         document.getElementById('btn-speed').textContent = '1x';
         document.getElementById('btn-pause').textContent = '⏸';
 
-        this.sceneMgr.resetCamera();
-        this.renderDockButtons();
-        this.updateWavePreview();
+        this.sceneMgr.resetCamera(false);
+        this.closeTray();
+        this.updateWaveScout();
+        this.updateWaveBanners();
         this.updateHUD();
-        this.notify('Hãy đặt pháo lên các bệ phát sáng để chuẩn bị phòng tuyến!', '#0284c7');
+        this.notify('Giai đoạn chuẩn bị! Xây pháo, triệu hồi quân rồi nhấn BẮT ĐẦU TRẬN.', '#0284c7');
       }
 
       clearMatch() {
@@ -1420,12 +2082,14 @@
         this.vfx.clear();
         this.clearSelection();
         this.cancelAction();
+        this.closeTray();
       }
 
       endGame(victory) {
         this.state = 'ended';
         this.cancelAction();
         this.clearSelection();
+        this.closeTray();
 
         let medals = victory ? 65 : Math.max(10, this.waveNum * 6);
         if (this.mode === 'survival') {
@@ -1455,10 +2119,9 @@
         this.audio.play(victory ? 'upgrade' : 'explosion');
       }
 
-      /* ---------- Wave Spawning ---------- */
+      /* ---------- Wave Spawning & Intermission ---------- */
       getWaveDefinition(num) {
         if (num <= CONFIG.waves.length) return CONFIG.waves[num - 1];
-        // Endless scaling generator
         const scale = num - CONFIG.waves.length;
         const groups = [
           { type: 'armored', count: 6 + scale * 2, interval: 0.9 },
@@ -1470,20 +2133,22 @@
       }
 
       startNextWave(earlyBonus = false) {
-        if (this.waveActive) return;
+        if (this.wavePhase === 'combat') return;
         if (this.mode === 'campaign' && this.waveNum >= CONFIG.waves.length) return;
-        if (earlyBonus && this.waveNum > 0 && this.waveCountdown > 1) {
-          const bonus = Math.round(this.waveCountdown * 4);
+
+        if (earlyBonus && this.wavePhase === 'intermission' && this.autoWave && this.waveCountdown > 1) {
+          const bonus = Math.round(this.waveCountdown * 3);
           this.gold += bonus;
-          this.notify(`Gọi đợt sớm! Thưởng +${bonus} tài nguyên`, '#16a34a');
+          this.notify(`Gọi đợt sớm! Thưởng +${bonus} ⚙️`, '#16a34a');
         }
+
         this.waveNum++;
-        this.waveActive = true;
+        this.wavePhase = 'combat';
         this.waveCountdown = 0;
 
         const def = this.getWaveDefinition(this.waveNum);
         const hpScale = this.mode === 'survival' && this.waveNum > 10 ? Math.pow(1.16, this.waveNum - 10) : (1 + (this.waveNum - 1) * 0.08);
-        let delay = 0.2;
+        let delay = 0.25;
         let hasBoss = false;
         def.groups.forEach(grp => {
           if (grp.type === 'boss') hasBoss = true;
@@ -1491,14 +2156,19 @@
             this.pendingSpawns.push({ type: grp.type, time: delay, hpScale });
             delay += grp.interval;
           }
-          delay += 0.6;
+          delay += 0.55;
         });
 
         if (hasBoss) {
           this.audio.play('alert');
-          this.notify('⚠️ CẢNH BÁO: BOSS CHỈ HUY HỦY DIỆT ĐANG TIẾN VÀO CHIẾN TRƯỜNG!', '#dc2626');
+          this.notify('⚠️ CẢNH BÁO: BOSS CHỈ HUY HỦY DIỆT ĐANG TIẾN VÀO!', '#dc2626');
+        } else if (this.waveNum === 1) {
+          this.audio.play('build');
+          this.notify('⚔️ TRẬN CHIẾN BẮT ĐẦU! Đợt 1 đang tiến công!', '#16a34a');
         }
-        this.updateWavePreview();
+
+        this.updateWaveScout();
+        this.updateWaveBanners();
         this.updateHUD();
       }
 
@@ -1506,7 +2176,7 @@
         const cfg = CONFIG.enemies[type];
         const mesh = ModelFactory.buildEnemy(type);
         const y = cfg.flying ? 3.3 : 0;
-        mesh.position.set(CONFIG.spawnPos.x, y, CONFIG.spawnPos.z + (Math.random() - 0.5) * 1.6);
+        mesh.position.set(CONFIG.spawnPos.x, y, CONFIG.spawnPos.z + (Math.random() - 0.5) * 1.5);
         this.sceneMgr.scene.add(mesh);
 
         const maxHp = Math.round(cfg.hp * hpScale);
@@ -1547,7 +2217,7 @@
           antiAir: cfg.antiAir,
           armorPierce: cfg.armorPierce || 0,
           projSpeed: cfg.projSpeed,
-          priority: 'first', // first | strong | weak | close
+          priority: 'first',
           cooldown: 0, recoil: 0, boosted: false
         };
         mesh.userData.hitbox.userData = { isTower: true, tower };
@@ -1557,7 +2227,7 @@
         this.towers.push(tower);
         this.stats.towersBuilt++;
 
-        this.vfx.spawnBurst(pad.pos.clone().add(new THREE.Vector3(0, 1, 0)), 0x38bdf8, 12, 6, 0.35);
+        this.vfx.spawnBurst(pad.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 0x38bdf8, 12, 6, 0.35);
         this.audio.play('build');
         this.cancelAction();
         this.selectEntity('tower', tower);
@@ -1574,7 +2244,11 @@
         tower.damage = Math.round(tower.damage * 1.42);
         tower.range = +(tower.range * 1.12).toFixed(1);
         tower.fireRate = +(tower.fireRate * 1.15).toFixed(2);
-        tower.mesh.scale.setScalar(1 + (tower.level - 1) * 0.11);
+        tower.mesh.scale.setScalar(1 + (tower.level - 1) * 0.09);
+
+        // Unlock visual upgrade geometry
+        if (tower.level >= 2 && tower.mesh.userData.lv2Group) tower.mesh.userData.lv2Group.visible = true;
+        if (tower.level >= 3 && tower.mesh.userData.lv3Group) tower.mesh.userData.lv3Group.visible = true;
 
         this.vfx.spawnBurst(tower.pad.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xfbbf24, 16, 7, 0.45);
         this.audio.play('upgrade');
@@ -1596,7 +2270,7 @@
         this.updateHUD();
       }
 
-      /* ---------- Military Units ---------- */
+      /* ---------- Military Units (Fixed Movement + Smart Autonomous AI) ---------- */
       summonUnit(unitId) {
         const cfg = CONFIG.units[unitId];
         if (this.units.length >= this.maxPop) { this.notify('Đã đạt giới hạn quân số!', '#d97706'); return; }
@@ -1607,9 +2281,21 @@
         this.unitCooldowns[unitId] = cfg.cd;
 
         const mesh = ModelFactory.buildUnit(unitId);
-        const rally = new THREE.Vector3(16 + (Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 4);
-        mesh.position.set(CONFIG.basePos.x - 4.6, 0, (Math.random() - 0.5) * 2.5);
+        // Spawn cleanly outside fortress blast gate
+        mesh.position.set(CONFIG.basePos.x - 5.2, 0, (Math.random() - 0.5) * 2.2);
         this.sceneMgr.scene.add(mesh);
+
+        // Staggered intelligent chokepoint staging formation along the main enemy road
+        const idx = this.units.length;
+        const angle = (idx * 1.15) % (Math.PI * 2);
+        const radius = 1.4 + (idx % 3) * 0.9;
+        const rallyX = unitId === 'marksman' ? 16.5 : (unitId === 'engineer' ? 15.0 : 13.5);
+        const rallyZ = unitId === 'shield' ? -2.0 : 0.0;
+        const rally = new THREE.Vector3(
+          THREE.MathUtils.clamp(rallyX + Math.cos(angle) * radius, 8, 19),
+          0,
+          THREE.MathUtils.clamp(rallyZ + Math.sin(angle) * radius, -6, 6)
+        );
 
         const hpMult = 1 + this.saveMgr.data.upgrades.unitHp * 0.12;
         const maxHp = Math.round(cfg.hp * hpMult);
@@ -1620,15 +2306,17 @@
           damage: cfg.damage, fireRate: cfg.fireRate, range: cfg.range,
           speed: cfg.speed, antiAir: cfg.antiAir,
           blockSlots: cfg.blockSlots, isEngineer: !!cfg.isEngineer,
-          rallyPos: rally, attackCd: 0, healCd: 0, animTime: 0
+          stance: 'intercept', // 'intercept' (Auto Intercept) | 'hold' (Hold Position)
+          rallyPos: rally,
+          attackCd: 0, healCd: 0, animTime: 0
         };
         mesh.userData.hitbox.userData = { isUnit: true, unit };
         this.units.push(unit);
         this.stats.unitsTrained++;
 
         this.vfx.spawnBurst(mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x38bdf8, 10, 5, 0.35);
+        this.vfx.spawnShockwave(rally, 1.1, 0x38bdf8);
         this.audio.play('build');
-        this.selectEntity('unit', unit);
         this.updateHUD();
       }
 
@@ -1637,7 +2325,8 @@
         if (this.skillCooldowns[skillId] > 0) return;
         const cfg = CONFIG.skills[skillId];
         if (skillId === 'barrage') {
-          this.setAction({ type: 'skill', skillId: 'barrage' }, 'Nhấp vị trí trên bản đồ để gọi Pháo Kích diện rộng');
+          this.closeTray();
+          this.setAction({ type: 'skill', skillId: 'barrage' }, 'Nhấp vị trí trên bản đồ để gọi Pháo Kích');
         } else if (skillId === 'repair') {
           this.skillCooldowns.repair = cfg.cd;
           this.baseHp = Math.min(this.maxBaseHp, this.baseHp + 220);
@@ -1654,7 +2343,7 @@
           this.overclockTimer = 8.0;
           this.towers.forEach(t => this.vfx.spawnBurst(t.pad.pos.clone().add(new THREE.Vector3(0, 2, 0)), 0x38bdf8, 8, 5, 0.4));
           this.audio.play('tesla');
-          this.notify('⚡ Tăng Tốc Hỏa Lực (+45% tốc bắn trong 8 giây)!', '#0284c7');
+          this.notify('⚡ Tăng Tốc Hỏa Lực (+45% tốc bắn trong 8s)!', '#0284c7');
         }
       }
 
@@ -1688,7 +2377,7 @@
         if (enemy.isBoss && !enemy.raged && enemy.hp < enemy.maxHp * 0.5) {
           enemy.raged = true;
           enemy.speed *= 1.35;
-          this.vfx.spawnShockwave(enemy.mesh.position, 6, 0xef4444);
+          this.vfx.spawnShockwave(enemy.mesh.position, 6.5, 0xef4444);
           this.audio.play('alert');
           this.notify('⚠️ BOSS VÀO TRẠNG THÁI CUỒNG NỘ (+35% tốc độ)!', '#dc2626');
         }
@@ -1706,9 +2395,9 @@
         }
       }
 
-      spawnProjectile(start, target, tower, isUnit = false) {
-        const isMortar = !isUnit && tower.type === 'mortar';
-        const color = isMortar ? 0xf97316 : (tower.type === 'sniper' ? 0x38bdf8 : 0xfde047);
+      spawnProjectile(start, target, source, isUnit = false) {
+        const isMortar = !isUnit && source.type === 'mortar';
+        const color = isMortar ? 0xf97316 : (source.type === 'sniper' ? 0x38bdf8 : 0xfde047);
         const geo = isMortar ? new THREE.SphereGeometry(0.26, 8, 8) : new THREE.SphereGeometry(0.14, 6, 6);
         const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
         mesh.position.copy(start);
@@ -1717,17 +2406,17 @@
         this.projectiles.push({
           mesh, start: start.clone(),
           target, targetPos: target.mesh.position.clone(),
-          speed: isUnit ? 45 : tower.projSpeed,
-          damage: tower.damage,
-          splash: isUnit ? 0 : tower.splash,
-          armorPierce: isUnit ? 0.1 : tower.armorPierce,
+          speed: isUnit ? 46 : source.projSpeed,
+          damage: source.damage,
+          splash: isUnit ? 0 : source.splash,
+          armorPierce: isUnit ? 0.1 : source.armorPierce,
           isMortar, progress: 0
         });
       }
 
       /* ---------- Simulation Tick ---------- */
       updateSimulation(dt) {
-        // Timers
+        // Cooldowns always tick
         if (this.overclockTimer > 0) this.overclockTimer = Math.max(0, this.overclockTimer - dt);
         Object.keys(this.skillCooldowns).forEach(k => {
           if (this.skillCooldowns[k] > 0) this.skillCooldowns[k] = Math.max(0, this.skillCooldowns[k] - dt);
@@ -1736,13 +2425,14 @@
           if (this.unitCooldowns[k] > 0) this.unitCooldowns[k] = Math.max(0, this.unitCooldowns[k] - dt);
         });
 
-        // Wave countdown & spawning
-        if (!this.waveActive) {
-          if (this.mode === 'survival' || this.waveNum < CONFIG.waves.length) {
+        // Wave phase logic
+        if (this.wavePhase === 'intermission') {
+          if (this.autoWave && (this.mode === 'survival' || this.waveNum < CONFIG.waves.length)) {
             this.waveCountdown -= dt;
             if (this.waveCountdown <= 0) this.startNextWave(false);
           }
-        } else {
+          this.updateWaveBanners();
+        } else if (this.wavePhase === 'combat') {
           for (let i = this.pendingSpawns.length - 1; i >= 0; i--) {
             this.pendingSpawns[i].time -= dt;
             if (this.pendingSpawns[i].time <= 0) {
@@ -1751,20 +2441,21 @@
             }
           }
           if (this.pendingSpawns.length === 0 && this.enemies.length === 0) {
-            this.waveActive = false;
             const waveReward = 45 + this.waveNum * 12;
             this.gold += waveReward;
             if (this.mode === 'campaign' && this.waveNum >= CONFIG.waves.length) {
               this.endGame(true);
               return;
             }
-            this.waveCountdown = 11.0;
-            this.notify(`Hoàn thành Đợt ${this.waveNum}! Thưởng +${waveReward} tài nguyên`, '#16a34a');
-            this.updateWavePreview();
+            this.wavePhase = 'intermission';
+            this.waveCountdown = 10.0;
+            this.notify(`Hoàn thành Đợt ${this.waveNum}! Thưởng +${waveReward} ⚙️`, '#16a34a');
+            this.updateWaveScout();
+            this.updateWaveBanners();
           }
         }
 
-        // 1. Update Units (Movement, Separation, Combat, Engineer Support)
+        // 1. Update Units (Always active even in Prep & Intermission!)
         this.towers.forEach(t => { t.boosted = false; });
         for (let i = this.units.length - 1; i >= 0; i--) {
           const u = this.units[i];
@@ -1776,44 +2467,77 @@
             continue;
           }
 
-          // Engineer aura: boost nearby towers & heal nearby allies
+          if (u.mesh.userData.orbitRing) {
+            u.mesh.userData.orbitRing.rotation.z += dt * 2.8;
+          }
+
+          // Determine autonomous movement target
+          let moveTarget = u.rallyPos;
+
           if (u.isEngineer) {
+            // Boost nearby towers
             this.towers.forEach(t => {
-              if (t.pad.pos.distanceTo(u.mesh.position) <= 8.5) t.boosted = true;
+              if (t.pad.pos.distanceTo(u.mesh.position) <= 9.0) t.boosted = true;
             });
+            // Heal nearby allies or base
             u.healCd -= dt;
             if (u.healCd <= 0) {
-              u.healCd = 1.6;
+              u.healCd = 1.5;
               let healed = false;
               for (const ally of this.units) {
-                if (ally.hp < ally.maxHp && ally.mesh.position.distanceTo(u.mesh.position) <= 7.5) {
-                  ally.hp = Math.min(ally.maxHp, ally.hp + 26);
-                  this.vfx.spawnBurst(ally.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0x4ade80, 4, 3, 0.3);
+                if (ally.hp < ally.maxHp && ally.mesh.position.distanceTo(u.mesh.position) <= 8.0) {
+                  ally.hp = Math.min(ally.maxHp, ally.hp + 28);
+                  this.vfx.spawnBurst(ally.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0x4ade80, 5, 3, 0.3);
                   healed = true;
                 }
               }
-              if (!healed && this.baseHp < this.maxBaseHp && u.mesh.position.distanceTo(CONFIG.basePos) <= 11) {
-                this.baseHp = Math.min(this.maxBaseHp, this.baseHp + 20);
+              if (!healed && this.baseHp < this.maxBaseHp && u.mesh.position.distanceTo(CONFIG.basePos) <= 12) {
+                this.baseHp = Math.min(this.maxBaseHp, this.baseHp + 22);
+              }
+            }
+            // In intercept mode, auto-move toward a damaged ally within 12 units
+            if (u.stance === 'intercept') {
+              let injured = null, bestD = 12;
+              for (const ally of this.units) {
+                if (ally === u || ally.hp >= ally.maxHp * 0.92) continue;
+                const d = ally.mesh.position.distanceTo(u.rallyPos);
+                if (d < bestD) { bestD = d; injured = ally; }
+              }
+              if (injured) moveTarget = injured.mesh.position;
+            }
+          } else if (u.stance === 'intercept' && this.enemies.length > 0) {
+            // Auto-Intercept AI: pursue ground enemies within aggro radius (12u) of rallyPos
+            let aggroTarget = null, bestD = 12.0;
+            for (const e of this.enemies) {
+              if (e.hp <= 0 || (e.flying && !u.antiAir)) continue;
+              const dToRally = Math.hypot(e.mesh.position.x - u.rallyPos.x, e.mesh.position.z - u.rallyPos.z);
+              if (dToRally < bestD) { bestD = dToRally; aggroTarget = e; }
+            }
+            if (aggroTarget) {
+              const distToEnemy = Math.hypot(aggroTarget.mesh.position.x - u.mesh.position.x, aggroTarget.mesh.position.z - u.mesh.position.z);
+              const desiredDist = u.type === 'marksman' ? Math.max(4, u.range * 0.8) : 1.75;
+              if (distToEnemy > desiredDist) {
+                moveTarget = aggroTarget.mesh.position;
+              } else {
+                moveTarget = u.mesh.position; // Stop to fight cleanly
               }
             }
           }
 
-          // Move toward rallyPos with separation force
-          const toRally = new THREE.Vector3().subVectors(u.rallyPos, u.mesh.position);
-          toRally.y = 0;
-          const distRally = toRally.length();
+          // Move toward moveTarget with unit separation
+          const toTarget = new THREE.Vector3(moveTarget.x - u.mesh.position.x, 0, moveTarget.z - u.mesh.position.z);
+          const distTarget = toTarget.length();
           const sep = new THREE.Vector3();
           for (const other of this.units) {
             if (other === u) continue;
-            const dVec = new THREE.Vector3().subVectors(u.mesh.position, other.mesh.position);
-            dVec.y = 0;
+            const dVec = new THREE.Vector3(u.mesh.position.x - other.mesh.position.x, 0, u.mesh.position.z - other.mesh.position.z);
             const d = dVec.length();
-            if (d > 0.01 && d < 1.55) sep.add(dVec.normalize().multiplyScalar((1.55 - d) * 3.2));
+            if (d > 0.01 && d < 1.55) sep.add(dVec.normalize().multiplyScalar((1.55 - d) * 3.4));
           }
 
           let moving = false;
-          if (distRally > 0.35) {
-            const step = toRally.normalize().multiplyScalar(u.speed).add(sep);
+          if (distTarget > 0.35) {
+            const step = toTarget.normalize().multiplyScalar(u.speed).add(sep);
             u.mesh.position.addScaledVector(step, dt);
             u.mesh.lookAt(u.mesh.position.x + step.x, 0, u.mesh.position.z + step.z);
             moving = true;
@@ -1821,17 +2545,21 @@
             u.mesh.position.addScaledVector(sep, dt);
           }
 
-          // Stride animation
+          // Keep unit inside playable canyon bounds
+          u.mesh.position.x = THREE.MathUtils.clamp(u.mesh.position.x, -26, 22);
+          u.mesh.position.z = THREE.MathUtils.clamp(u.mesh.position.z, -20, 20);
+
+          // Articulated stride animation
           if (moving) {
             u.animTime += dt * 11;
-            u.mesh.userData.legL.rotation.x = Math.sin(u.animTime) * 0.6;
-            u.mesh.userData.legR.rotation.x = -Math.sin(u.animTime) * 0.6;
+            u.mesh.userData.legL.rotation.x = Math.sin(u.animTime) * 0.62;
+            u.mesh.userData.legR.rotation.x = -Math.sin(u.animTime) * 0.62;
           } else {
             u.mesh.userData.legL.rotation.x *= 0.8;
             u.mesh.userData.legR.rotation.x *= 0.8;
           }
 
-          // Unit attacks nearest valid enemy in range
+          // Attack nearest valid enemy in range
           u.attackCd -= dt;
           if (u.attackCd <= 0) {
             let best = null, bestD = u.range;
@@ -1844,7 +2572,7 @@
               u.attackCd = 1 / u.fireRate;
               u.mesh.lookAt(best.mesh.position.x, 0, best.mesh.position.z);
               if (u.range > 3.5) {
-                this.spawnProjectile(u.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), best, u, true);
+                this.spawnProjectile(u.mesh.position.clone().add(new THREE.Vector3(0, 1.15, 0)), best, u, true);
                 this.audio.play('rifle');
               } else {
                 this.applyDamageToEnemy(best, u.damage, 0.15);
@@ -1856,7 +2584,7 @@
           updateHealthBar3D(u.mesh.userData.hpBar, u.hp / u.maxHp, this.sceneMgr.camera);
         }
 
-        // 2. Update Enemies (Pathing, Blocking Engagement, Base Attack)
+        // 2. Update Enemies
         let activeBoss = null;
         for (let i = this.enemies.length - 1; i >= 0; i--) {
           const e = this.enemies[i];
@@ -1880,16 +2608,16 @@
             if (e.slowTimer <= 0) e.slowFactor = 1;
           }
 
-          // Check blocking unit engagement for ground enemies (except boss keeps crushing slowly)
+          // Ground enemy blocking engagement
           if (!e.flying) {
-            if (e.engagedUnit && (e.engagedUnit.hp <= 0 || e.engagedUnit.mesh.position.distanceTo(e.mesh.position) > 3.2)) {
+            if (e.engagedUnit && (e.engagedUnit.hp <= 0 || e.engagedUnit.mesh.position.distanceTo(e.mesh.position) > 3.4)) {
               e.engagedUnit = null;
             }
             if (!e.engagedUnit) {
               for (const u of this.units) {
                 if (u.hp <= 0) continue;
                 const d = Math.hypot(u.mesh.position.x - e.mesh.position.x, u.mesh.position.z - e.mesh.position.z);
-                if (d <= 2.4) {
+                if (d <= 2.5) {
                   const engagedCount = this.enemies.filter(other => other.engagedUnit === u).length;
                   if (engagedCount < u.blockSlots) {
                     e.engagedUnit = u;
@@ -1917,9 +2645,8 @@
             if (dist <= spd * dt + 0.25) {
               e.wpIndex++;
               if (e.wpIndex >= CONFIG.waypoints.length) {
-                // Reached Fortress!
                 this.baseHp = Math.max(0, this.baseHp - e.baseDmg);
-                this.vfx.spawnBurst(CONFIG.basePos.clone().add(new THREE.Vector3(-4, 1.5, 0)), 0xef4444, 16, 9, 0.45);
+                this.vfx.spawnBurst(CONFIG.basePos.clone().add(new THREE.Vector3(-4.5, 1.5, 0)), 0xef4444, 16, 9, 0.45);
                 this.audio.play('explosion');
                 this.sceneMgr.scene.remove(e.mesh);
                 this.enemies.splice(i, 1);
@@ -1935,15 +2662,15 @@
             }
           }
 
-          // Animations
+          // Enemy animations
           e.animTime += dt * 8;
           if (e.mesh.userData.legL) {
             e.mesh.userData.legL.rotation.x = Math.sin(e.animTime) * 0.55;
             e.mesh.userData.legR.rotation.x = -Math.sin(e.animTime) * 0.55;
           }
-          if (e.mesh.userData.rotor) {
-            e.mesh.userData.rotor.rotation.y += dt * 22;
-            e.mesh.position.y = 3.3 + Math.sin(e.animTime * 0.6) * 0.22;
+          if (e.mesh.userData.rotors) {
+            e.mesh.userData.rotors.forEach(r => { r.rotation.z += dt * 26; });
+            e.mesh.position.y = 3.3 + Math.sin(e.animTime * 0.65) * 0.22;
           }
           updateHealthBar3D(e.mesh.userData.hpBar, e.hp / e.maxHp, this.sceneMgr.camera);
         }
@@ -1958,22 +2685,20 @@
           bossWrap.classList.add('hidden');
         }
 
-        // 3. Update Towers (Target Priority, Rotation, Fire, Recoil)
+        // 3. Update Towers
         const globalFireMult = this.overclockTimer > 0 ? 1.45 : 1.0;
         for (const t of this.towers) {
           const engMult = t.boosted ? 1.18 : 1.0;
           t.cooldown -= dt * globalFireMult * engMult;
 
-          // Recover recoil
           if (t.recoil > 0) {
             t.recoil = Math.max(0, t.recoil - dt * 5);
-            t.mesh.userData.recoilParts.forEach(p => { p.position.z = p.userData.baseZ - t.recoil * 0.35; });
+            t.mesh.userData.recoilParts.forEach(p => { p.position.z = p.userData.baseZ - t.recoil * 0.34; });
           }
           if (t.type === 'tesla' && t.mesh.userData.spinPart) {
-            t.mesh.userData.spinPart.scale.setScalar(1 + Math.sin(performance.now() * 0.008) * 0.08);
+            t.mesh.userData.spinPart.scale.setScalar(1 + Math.sin(performance.now() * 0.008) * 0.09);
           }
 
-          // Select Target
           const target = this.pickTowerTarget(t);
           if (target) {
             if (t.type !== 'tesla') {
@@ -1987,7 +2712,7 @@
               head.rotation.y += diff * Math.min(1, dt * 12);
             }
             if (t.type === 'gatling' && t.mesh.userData.spinPart) {
-              t.mesh.userData.spinPart.rotation.z += dt * 18;
+              t.mesh.userData.spinPart.rotation.z += dt * 20;
             }
 
             if (t.cooldown <= 0) {
@@ -1995,7 +2720,6 @@
               const muzzle = t.pad.pos.clone().add(new THREE.Vector3(0, t.mesh.userData.muzzleOffset, 0));
 
               if (t.type === 'tesla') {
-                // Chain lightning up to 3 enemies + slow
                 let curr = target;
                 let prevPos = muzzle;
                 const hitSet = new Set();
@@ -2007,7 +2731,6 @@
                   curr.slowTimer = 1.8;
                   curr.slowFactor = 1 - t.slow;
                   prevPos = ePos;
-                  // Find next nearest enemy within 7 units
                   let next = null, nd = 7.0;
                   for (const cand of this.enemies) {
                     if (cand.hp <= 0 || hitSet.has(cand)) continue;
@@ -2086,10 +2809,12 @@
         requestAnimationFrame(() => this.animate());
         const rawDt = Math.min(0.05, this.clock.getDelta());
 
-        // Fortress radar rotation always runs
         if (this.sceneMgr.fortress.userData.radar) {
-          this.sceneMgr.fortress.userData.radar.rotation.y += rawDt * 1.3;
+          this.sceneMgr.fortress.userData.radar.rotation.y += rawDt * 1.4;
         }
+        // Animate glowing path arrows
+        const arrowsProminent = this.state !== 'playing' || this.wavePhase !== 'combat';
+        this.sceneMgr.updatePathArrows(rawDt, arrowsProminent);
 
         if (this.state === 'menu') {
           const t = performance.now() * 0.00018;
@@ -2097,7 +2822,7 @@
           this.sceneMgr.camera.lookAt(0, 1, 0);
         } else {
           this.handleKeyboardPan(rawDt);
-          this.sceneMgr.controls.update();
+          this.sceneMgr.updateCamera(rawDt);
           if (this.state === 'playing' && !this.paused) {
             const simDt = rawDt * this.speed;
             this.updateSimulation(simDt);
@@ -2109,22 +2834,30 @@
       }
 
       handleKeyboardPan(dt) {
-        const spd = 28 * dt;
         const forward = new THREE.Vector3();
         this.sceneMgr.camera.getWorldDirection(forward);
         forward.y = 0; forward.normalize();
         const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-        const delta = new THREE.Vector3();
-        if (this.keys['KeyW'] || this.keys['ArrowUp']) delta.add(forward);
-        if (this.keys['KeyS'] || this.keys['ArrowDown']) delta.sub(forward);
-        if (this.keys['KeyD'] || this.keys['ArrowRight']) delta.add(right);
-        if (this.keys['KeyA'] || this.keys['ArrowLeft']) delta.sub(right);
-        if (delta.lengthSq() > 0) {
-          delta.normalize().multiplyScalar(spd);
-          this.sceneMgr.camera.position.add(delta);
-          this.sceneMgr.controls.target.add(delta);
-          this.sceneMgr.controls.target.x = THREE.MathUtils.clamp(this.sceneMgr.controls.target.x, -30, 30);
-          this.sceneMgr.controls.target.z = THREE.MathUtils.clamp(this.sceneMgr.controls.target.z, -26, 26);
+
+        const desired = new THREE.Vector3();
+        if (this.keys['KeyW'] || this.keys['ArrowUp']) desired.add(forward);
+        if (this.keys['KeyS'] || this.keys['ArrowDown']) desired.sub(forward);
+        if (this.keys['KeyD'] || this.keys['ArrowRight']) desired.add(right);
+        if (this.keys['KeyA'] || this.keys['ArrowLeft']) desired.sub(right);
+
+        if (desired.lengthSq() > 0) {
+          this.sceneMgr.camResetAnim = null;
+          desired.normalize().multiplyScalar(32);
+        }
+
+        // Smooth velocity acceleration & inertial deceleration
+        const smooth = 1 - Math.exp(-10 * dt);
+        this.panVel.lerp(desired, smooth);
+
+        if (this.panVel.lengthSq() > 0.01) {
+          const step = this.panVel.clone().multiplyScalar(dt);
+          this.sceneMgr.camera.position.add(step);
+          this.sceneMgr.controls.target.add(step);
         }
       }
 
@@ -2147,11 +2880,11 @@
           if (this.activeAction?.type === 'skill') {
             const hit = this.raycaster.intersectObject(this.sceneMgr.groundPlane)[0];
             if (hit) {
-              this.sceneMgr.targetReticle.position.set(hit.point.x, 0.22, hit.point.z);
+              this.sceneMgr.targetReticle.position.set(hit.point.x, 0.24, hit.point.z);
               this.sceneMgr.targetReticle.visible = true;
             }
           } else if (this.activeAction?.type === 'build') {
-            const padMeshes = this.sceneMgr.padObjects.filter(p => !p.occupied).map(p => p.mesh);
+            const padMeshes = this.sceneMgr.padObjects.filter(p => !p.occupied).flatMap(p => [p.mesh, p.baseMesh]);
             const hit = this.raycaster.intersectObjects(padMeshes)[0];
             if (hit) {
               const pad = this.sceneMgr.padObjects[hit.object.userData.padIndex];
@@ -2164,16 +2897,34 @@
 
         dom.addEventListener('pointerdown', e => {
           this.audio.unlock();
+          this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (this.activePointers.size > 1) {
+            this.hadMultiTouch = true;
+            this.leftDownPos = null;
+            return;
+          }
           if (e.button === 2) this.rightDownPos = { x: e.clientX, y: e.clientY };
           if (e.button === 0) this.leftDownPos = { x: e.clientX, y: e.clientY };
         });
 
+        dom.addEventListener('pointercancel', e => {
+          this.activePointers.delete(e.pointerId);
+          if (this.activePointers.size === 0) this.hadMultiTouch = false;
+        });
+
         dom.addEventListener('pointerup', e => {
+          this.activePointers.delete(e.pointerId);
+          if (this.hadMultiTouch) {
+            if (this.activePointers.size === 0) this.hadMultiTouch = false;
+            return;
+          }
           if (this.state !== 'playing') return;
-          // Right click (not dragged) => cancel mode OR command selected unit
+
+          const dragThreshold = e.pointerType === 'touch' ? 12 : 7;
+
           if (e.button === 2 && this.rightDownPos) {
             const dist = Math.hypot(e.clientX - this.rightDownPos.x, e.clientY - this.rightDownPos.y);
-            if (dist < 6) {
+            if (dist < 7) {
               if (this.activeAction) {
                 this.cancelAction();
               } else if (this.selectedEntity?.kind === 'unit') {
@@ -2185,31 +2936,17 @@
 
           if (e.button !== 0 || !this.leftDownPos) return;
           const dist = Math.hypot(e.clientX - this.leftDownPos.x, e.clientY - this.leftDownPos.y);
-          if (dist > 7) return; // Was camera drag
-
-          this.updatePointer(e);
-          this.raycaster.setFromCamera(this.pointer, this.sceneMgr.camera);
-
-          // 1. Active action handling
-          if (this.activeAction) {
-            if (this.activeAction.type === 'skill' && this.activeAction.skillId === 'barrage') {
-              const hit = this.raycaster.intersectObject(this.sceneMgr.groundPlane)[0];
-              if (hit) this.fireBarrageAt(hit.point);
-              return;
-            }
-            if (this.activeAction.type === 'moveUnit') {
-              this.issueUnitMoveFromEvent(e, this.activeAction.unit);
-              this.cancelAction();
+          if (dist > dragThreshold) return; // Camera pan/rotate drag
               return;
             }
             if (this.activeAction.type === 'build') {
-              const padMeshes = this.sceneMgr.padObjects.filter(p => !p.occupied).map(p => p.mesh);
+              const padMeshes = this.sceneMgr.padObjects.filter(p => !p.occupied).flatMap(p => [p.mesh, p.baseMesh]);
               const hit = this.raycaster.intersectObjects(padMeshes)[0];
               if (hit) {
                 const pad = this.sceneMgr.padObjects[hit.object.userData.padIndex];
                 this.buildTower(pad, this.activeAction.towerId);
               } else {
-                this.notify('Hãy chọn một bệ bê tông bát giác đang trống!', '#d97706');
+                this.notify('Hãy nhấp vào một bệ bát giác phát sáng đang trống!', '#d97706');
               }
               return;
             }
@@ -2226,15 +2963,16 @@
             else if (hit.object.userData.isTower) this.selectEntity('tower', hit.object.userData.tower);
           } else {
             this.clearSelection();
+            this.closeTray();
           }
         });
 
         window.addEventListener('keydown', e => {
           this.keys[e.code] = true;
           if (this.state !== 'playing') return;
-          if (e.code === 'Escape') { this.cancelAction(); this.clearSelection(); }
+          if (e.code === 'Escape') { this.cancelAction(); this.clearSelection(); this.closeTray(); }
           if (e.code === 'Space') { e.preventDefault(); this.togglePause(); }
-          if (e.code === 'KeyR') this.sceneMgr.resetCamera();
+          if (e.code === 'KeyR') this.sceneMgr.resetCamera(true);
         });
         window.addEventListener('keyup', e => { this.keys[e.code] = false; });
       }
@@ -2249,30 +2987,145 @@
         p.z = THREE.MathUtils.clamp(p.z, -20, 20);
         p.y = 0;
         unit.rallyPos.copy(p);
-        this.vfx.spawnShockwave(p, 1.3, 0x38bdf8);
+        this.vfx.spawnShockwave(p, 1.4, 0x38bdf8);
+        this.audio.play('build');
       }
 
-      /* ---------- UI Binding & Rendering ---------- */
+      issueRallyAllFromEvent(e) {
+        this.updatePointer(e);
+        this.raycaster.setFromCamera(this.pointer, this.sceneMgr.camera);
+        const hit = this.raycaster.intersectObject(this.sceneMgr.groundPlane)[0];
+        if (!hit) return;
+        const center = hit.point.clone();
+        center.x = THREE.MathUtils.clamp(center.x, -24, 21);
+        center.z = THREE.MathUtils.clamp(center.z, -18, 18);
+        this.units.forEach((u, idx) => {
+          const ang = (idx / Math.max(1, this.units.length)) * Math.PI * 2;
+          const r = this.units.length > 1 ? 1.8 : 0;
+          u.rallyPos.set(
+            THREE.MathUtils.clamp(center.x + Math.cos(ang) * r, -26, 22),
+            0,
+            THREE.MathUtils.clamp(center.z + Math.sin(ang) * r, -20, 20)
+          );
+        });
+        this.vfx.spawnShockwave(center, 2.4, 0x38bdf8);
+        this.audio.play('build');
+        this.notify('🚩 Toàn quân đang hành quân tới điểm tập kết!', '#0284c7');
+      }
+
+      /* ---------- Zero-Overlap Collapsible UI ---------- */
+      openTab(tab) {
+        if (this.activeTab === tab) {
+          this.closeTray();
+          return;
+        }
+        // Automatically close Inspector so panels NEVER overlap!
+        this.clearSelection();
+        this.activeTab = tab;
+        this.renderTray();
+      }
+
+      closeTray() {
+        this.activeTab = null;
+        document.getElementById('dock-tray').classList.add('hidden');
+        ['towers', 'units', 'skills'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.remove('active');
+        });
+      }
+
+      renderTray() {
+        const tray = document.getElementById('dock-tray');
+        const title = document.getElementById('tray-title');
+        const container = document.getElementById('tray-items');
+
+        ['towers', 'units', 'skills'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('active', this.activeTab === t);
+        });
+
+        if (!this.activeTab) { tray.classList.add('hidden'); return; }
+        tray.classList.remove('hidden');
+        container.innerHTML = '';
+
+        if (this.activeTab === 'towers') {
+          title.textContent = '🛡️ XÂY CÔNG TRÌNH';
+          Object.values(CONFIG.towers).forEach(t => {
+            const btn = document.createElement('button');
+            const active = this.activeAction?.type === 'build' && this.activeAction.towerId === t.id;
+            btn.className = `card-btn ${active ? 'active' : ''}`;
+            btn.dataset.cost = t.cost;
+            btn.disabled = this.gold < t.cost;
+            btn.title = `${t.name}: ${t.desc}`;
+            btn.innerHTML = `<span class="card-icon">${t.icon}</span><span class="card-name">${t.name}</span><span class="card-cost">${t.cost} ⚙️</span>`;
+            btn.onclick = () => {
+              if (active) this.cancelAction();
+              else {
+                this.closeTray();
+                this.setAction({ type: 'build', towerId: t.id }, `Chọn bệ trống để xây ${t.name} (${t.cost} ⚙️)`);
+              }
+            };
+            container.appendChild(btn);
+          });
+        } else if (this.activeTab === 'units') {
+          title.textContent = '🪖 TRIỆU HỒI QUÂN ĐỘI';
+          Object.values(CONFIG.units).forEach(u => {
+            const btn = document.createElement('button');
+            btn.className = 'card-btn';
+            btn.id = `btn-unit-${u.id}`;
+            btn.title = `${u.name}: ${u.desc}`;
+            const cd = this.unitCooldowns[u.id] || 0;
+            btn.disabled = this.gold < u.cost || this.units.length >= this.maxPop || cd > 0;
+            btn.innerHTML = `<span class="card-icon">${u.icon}</span><span class="card-name">${u.name}</span><span class="card-cost">${u.cost} ⚙️</span><div class="card-cd ${cd > 0 ? '' : 'hidden'}">${cd > 0 ? Math.ceil(cd) + 's' : ''}</div>`;
+            btn.onclick = () => this.summonUnit(u.id);
+            container.appendChild(btn);
+          });
+          // Quick Rally All card
+          if (this.units.length > 0) {
+            const rBtn = document.createElement('button');
+            rBtn.className = 'card-btn';
+            rBtn.style.borderColor = 'rgba(56,189,248,0.5)';
+            rBtn.innerHTML = `<span class="card-icon">🚩</span><span class="card-name">Tập Kết</span><span class="card-cost" style="color:#38bdf8;">Toàn quân</span>`;
+            rBtn.onclick = () => {
+              this.closeTray();
+              this.setAction({ type: 'rallyAll' }, 'Nhấp mặt đất để tập kết toàn bộ quân đội');
+            };
+            container.appendChild(rBtn);
+          }
+        } else if (this.activeTab === 'skills') {
+          title.textContent = '⚡ KỸ NĂNG CHỈ HUY';
+          Object.values(CONFIG.skills).forEach(s => {
+            const btn = document.createElement('button');
+            const active = this.activeAction?.type === 'skill' && this.activeAction.skillId === s.id;
+            const cd = this.skillCooldowns[s.id] || 0;
+            btn.className = `card-btn ${active ? 'active' : ''}`;
+            btn.id = `btn-skill-${s.id}`;
+            btn.disabled = cd > 0;
+            btn.title = `${s.name}: ${s.desc}`;
+            btn.innerHTML = `<span class="card-icon">${s.icon}</span><span class="card-name">${s.name}</span><span class="card-cost" style="color:#38bdf8;">CD ${s.cd}s</span><div class="card-cd ${cd > 0 ? '' : 'hidden'}">${cd > 0 ? Math.ceil(cd) + 's' : ''}</div>`;
+            btn.onclick = () => this.activateSkill(s.id);
+            container.appendChild(btn);
+          });
+        }
+      }
+
       setAction(action, bannerText) {
         this.cancelAction();
         this.activeAction = action;
         document.getElementById('mode-text').textContent = bannerText;
         document.getElementById('mode-banner').classList.remove('hidden');
-        this.renderDockButtons();
       }
       cancelAction() {
         this.activeAction = null;
         this.sceneMgr.targetReticle.visible = false;
         if (!this.selectedEntity || this.selectedEntity.kind !== 'tower') this.sceneMgr.hideRange();
         document.getElementById('mode-banner').classList.add('hidden');
-        this.renderDockButtons();
       }
 
       selectEntity(kind, ref) {
+        // Close any open bottom tray so Inspector NEVER overlaps!
+        this.closeTray();
         this.clearSelection();
         this.selectedEntity = { kind, ref };
-        const panel = document.getElementById('inspector');
-        panel.classList.remove('hidden');
+        document.getElementById('inspector').classList.remove('hidden');
 
         if (kind === 'tower') {
           this.sceneMgr.showRange(ref.pad.pos, ref.range, 0x38bdf8);
@@ -2295,13 +3148,13 @@
       renderTowerInspector(t) {
         const upCost = t.level < 3 ? Math.round(CONFIG.towers[t.type].cost * (t.level === 1 ? 0.85 : 1.35)) : null;
         const sellVal = Math.round(t.totalSpent * 0.7);
-        const prioNames = { first: 'Gần căn cứ', strong: 'Máu cao nhất', weak: 'Máu thấp nhất', close: 'Gần pháo nhất' };
+        const prioNames = { first: 'Gần căn cứ', strong: 'Máu cao', weak: 'Máu thấp', close: 'Gần nhất' };
         document.getElementById('insp-title').textContent = t.name;
         document.getElementById('insp-sub').textContent = `Cấp ${t.level}/3 ${t.boosted ? '• 🔧 Kỹ Sư +18%' : ''}`;
         document.getElementById('insp-stats').innerHTML = `
           <div class="insp-stat"><span>Sát thương</span><strong>${t.damage}</strong></div>
           <div class="insp-stat"><span>Tầm bắn</span><strong>${t.range}m</strong></div>
-          <div class="insp-stat"><span>Tốc độ bắn</span><strong>${t.fireRate}/s</strong></div>
+          <div class="insp-stat"><span>Tốc bắn</span><strong>${t.fireRate}/s</strong></div>
           <div class="insp-stat"><span>Phòng không</span><strong>${t.antiAir ? 'Có' : 'Không'}</strong></div>
         `;
         const actions = document.getElementById('insp-actions');
@@ -2316,7 +3169,7 @@
         }
         const prioBtn = document.createElement('button');
         prioBtn.className = 'btn';
-        prioBtn.textContent = `🎯 Ưu tiên: ${prioNames[t.priority]}`;
+        prioBtn.textContent = `🎯 ${prioNames[t.priority]}`;
         prioBtn.onclick = () => {
           const order = ['first', 'strong', 'weak', 'close'];
           t.priority = order[(order.indexOf(t.priority) + 1) % order.length];
@@ -2326,14 +3179,14 @@
 
         const sellBtn = document.createElement('button');
         sellBtn.className = 'btn btn-danger';
-        sellBtn.textContent = `💰 Tháo dỡ (+${sellVal} ⚙️)`;
+        sellBtn.textContent = `💰 Tháo dỡ (+${sellVal})`;
         sellBtn.onclick = () => this.sellTower(t);
         actions.appendChild(sellBtn);
       }
 
       renderUnitInspector(u) {
         document.getElementById('insp-title').textContent = u.name;
-        document.getElementById('insp-sub').textContent = u.isEngineer ? 'Đơn vị Hỗ Trợ / Sửa Chữa' : 'Đơn vị Chiến Đấu';
+        document.getElementById('insp-sub').textContent = u.stance === 'intercept' ? '⚔️ Tự Động Đánh Chặn' : '🛑 Đang Giữ Vị Trí';
         document.getElementById('insp-stats').innerHTML = `
           <div class="insp-stat"><span>Máu</span><strong>${Math.ceil(u.hp)}/${u.maxHp}</strong></div>
           <div class="insp-stat"><span>Sát thương</span><strong>${u.damage}</strong></div>
@@ -2345,78 +3198,80 @@
 
         const moveBtn = document.createElement('button');
         moveBtn.className = 'btn btn-primary';
-        moveBtn.textContent = '📍 Di Chuyển (Nhấp mặt đất)';
-        moveBtn.onclick = () => this.setAction({ type: 'moveUnit', unit: u }, `Nhấp vị trí trên bản đồ để điều ${u.name} đến`);
+        moveBtn.textContent = '📍 Di Chuyển';
+        moveBtn.onclick = () => {
+          this.setAction({ type: 'moveUnit', unit: u }, `Nhấp mặt đất để điều ${u.name} di chuyển`);
+        };
         actions.appendChild(moveBtn);
 
-        const holdBtn = document.createElement('button');
-        holdBtn.className = 'btn';
-        holdBtn.textContent = '🛑 Giữ Vị Trí Hiện Tại';
-        holdBtn.onclick = () => { u.rallyPos.copy(u.mesh.position); this.notify(`${u.name} đang giữ vị trí!`, '#0284c7'); };
-        actions.appendChild(holdBtn);
+        const stanceBtn = document.createElement('button');
+        stanceBtn.className = u.stance === 'intercept' ? 'btn btn-toggle-on' : 'btn';
+        stanceBtn.textContent = u.stance === 'intercept' ? '⚔️ Đánh Chặn: BẬT' : '🛑 Giữ Vị Trí';
+        stanceBtn.onclick = () => {
+          u.stance = u.stance === 'intercept' ? 'hold' : 'intercept';
+          if (u.stance === 'hold') u.rallyPos.copy(u.mesh.position);
+          this.renderUnitInspector(u);
+        };
+        actions.appendChild(stanceBtn);
+
+        const rallyBtn = document.createElement('button');
+        rallyBtn.className = 'btn';
+        rallyBtn.textContent = '🚩 Tập Kết Toàn Quân';
+        rallyBtn.onclick = () => this.setAction({ type: 'rallyAll' }, 'Nhấp mặt đất để tập kết toàn quân');
+        actions.appendChild(rallyBtn);
 
         const retBtn = document.createElement('button');
         retBtn.className = 'btn btn-gold';
         retBtn.textContent = '↩️ Rút Về Căn Cứ';
-        retBtn.onclick = () => { u.rallyPos.set(19, 0, 0); this.vfx.spawnShockwave(u.rallyPos, 1.3, 0xf59e0b); };
+        retBtn.onclick = () => {
+          u.rallyPos.set(18.5, 0, 0);
+          this.vfx.spawnShockwave(u.rallyPos, 1.3, 0xf59e0b);
+        };
         actions.appendChild(retBtn);
       }
 
-      renderDockButtons() {
-        const tBar = document.getElementById('tower-bar');
-        tBar.innerHTML = '';
-        Object.values(CONFIG.towers).forEach(t => {
-          const btn = document.createElement('button');
-          const active = this.activeAction?.type === 'build' && this.activeAction.towerId === t.id;
-          btn.className = `card-btn ${active ? 'active' : ''}`;
-          btn.title = `${t.name}: ${t.desc}`;
-          btn.dataset.cost = t.cost;
-          btn.innerHTML = `<span class="card-icon">${t.icon}</span><span class="card-name">${t.name}</span><span class="card-cost">${t.cost} ⚙️</span>`;
-          btn.onclick = () => {
-            if (active) this.cancelAction();
-            else this.setAction({ type: 'build', towerId: t.id }, `Chọn bệ trống để xây ${t.name} (${t.cost} ⚙️)`);
-          };
-          tBar.appendChild(btn);
-        });
+      updateWaveBanners() {
+        const prep = document.getElementById('prep-banner');
+        const inter = document.getElementById('intermission-banner');
+        prep.classList.toggle('hidden', this.wavePhase !== 'prep');
+        inter.classList.toggle('hidden', this.wavePhase !== 'intermission');
 
-        const uBar = document.getElementById('unit-bar');
-        uBar.innerHTML = '';
-        Object.values(CONFIG.units).forEach(u => {
-          const btn = document.createElement('button');
-          btn.className = 'card-btn';
-          btn.id = `btn-unit-${u.id}`;
-          btn.title = `${u.name}: ${u.desc}`;
-          btn.innerHTML = `<span class="card-icon">${u.icon}</span><span class="card-name">${u.name}</span><span class="card-cost">${u.cost} ⚙️</span><div class="card-cd hidden"></div>`;
-          btn.onclick = () => this.summonUnit(u.id);
-          uBar.appendChild(btn);
-        });
+        if (this.wavePhase === 'intermission') {
+          const nextNum = this.waveNum + 1;
+          document.getElementById('btn-next-wave').textContent = `▶ Qua Màn Mới (Đợt ${nextNum})`;
+          const autoBtn = document.getElementById('btn-inter-auto');
+          autoBtn.textContent = this.autoWave ? '🔄 Tự động: BẬT' : '🔄 Tự động: TẮT';
+          autoBtn.classList.toggle('btn-toggle-on', this.autoWave);
 
-        const sBar = document.getElementById('skill-bar');
-        sBar.innerHTML = '';
-        Object.values(CONFIG.skills).forEach(s => {
-          const btn = document.createElement('button');
-          const active = this.activeAction?.type === 'skill' && this.activeAction.skillId === s.id;
-          btn.className = `card-btn ${active ? 'active' : ''}`;
-          btn.id = `btn-skill-${s.id}`;
-          btn.title = `${s.name}: ${s.desc}`;
-          btn.innerHTML = `<span class="card-icon">${s.icon}</span><span class="card-name">${s.name}</span><span class="card-cost" style="color:#38bdf8;">CD ${s.cd}s</span><div class="card-cd hidden"></div>`;
-          btn.onclick = () => this.activateSkill(s.id);
-          sBar.appendChild(btn);
-        });
+          const status = document.getElementById('inter-status');
+          const progWrap = document.getElementById('inter-progress-wrap');
+          if (this.autoWave) {
+            status.textContent = `⏳ Tự động qua Đợt ${nextNum} sau ${Math.max(0, Math.ceil(this.waveCountdown))}s...`;
+            progWrap.classList.remove('hidden');
+            document.getElementById('inter-progress-fill').style.width = `${Math.max(0, (this.waveCountdown / 10) * 100)}%`;
+          } else {
+            status.textContent = `⏸ Đang chờ bạn nhấn Qua Màn Mới (Đợt ${nextNum})`;
+            progWrap.classList.add('hidden');
+          }
+        }
       }
 
-      updateWavePreview() {
-        const box = document.getElementById('wave-preview');
-        const nextNum = this.waveActive ? this.waveNum + 1 : this.waveNum + 1;
+      updateWaveScout() {
+        const nextNum = this.waveNum + 1;
+        const title = document.getElementById('scout-title');
+        const content = document.getElementById('scout-content');
         if (this.mode === 'campaign' && nextNum > CONFIG.waves.length) {
-          box.innerHTML = `<h4>Đợt cuối cùng</h4><div>Đánh bại toàn bộ kẻ địch còn lại để chiến thắng!</div>`;
+          title.textContent = '📡 Đợt Cuối Cùng';
+          content.innerHTML = 'Tiêu diệt toàn bộ kẻ địch còn lại để giành chiến thắng!';
           return;
         }
         const def = this.getWaveDefinition(nextNum);
         const summary = {};
         def.groups.forEach(g => { summary[g.type] = (summary[g.type] || 0) + g.count; });
-        const list = Object.entries(summary).map(([t, c]) => `• ${CONFIG.enemies[t].name}: <strong>${c}</strong>`).join('<br>');
-        box.innerHTML = `<h4>📡 Trinh sát Đợt ${nextNum}</h4><div>${list}</div>`;
+        title.textContent = `📡 Trinh sát Đợt ${nextNum}`;
+        content.innerHTML = Object.entries(summary)
+          .map(([t, c]) => `• ${CONFIG.enemies[t].name}: <strong>${c}</strong>`)
+          .join('<br>');
       }
 
       updateHUD() {
@@ -2427,41 +3282,33 @@
         document.getElementById('hud-enemies').textContent = this.enemies.length + this.pendingSpawns.length;
         document.getElementById('hud-pop').textContent = `${this.units.length}/${this.maxPop}`;
 
-        const nextBtn = document.getElementById('btn-next-wave');
-        if (this.waveActive) {
-          nextBtn.disabled = true;
-          nextBtn.textContent = `⚔️ Đợt ${this.waveNum}`;
-        } else if (this.mode === 'campaign' && this.waveNum >= CONFIG.waves.length) {
-          nextBtn.disabled = true;
-        } else {
-          nextBtn.disabled = false;
-          nextBtn.textContent = `▶ Gọi Đợt (${Math.ceil(this.waveCountdown)}s)`;
+        // Update active tray affordability & cooldowns
+        if (this.activeTab === 'towers') {
+          document.querySelectorAll('#tray-items .card-btn').forEach(btn => {
+            btn.disabled = this.gold < Number(btn.dataset.cost);
+          });
+        } else if (this.activeTab === 'units') {
+          Object.values(CONFIG.units).forEach(u => {
+            const btn = document.getElementById(`btn-unit-${u.id}`);
+            if (!btn) return;
+            const cd = this.unitCooldowns[u.id] || 0;
+            btn.disabled = this.gold < u.cost || this.units.length >= this.maxPop || cd > 0;
+            const cdEl = btn.querySelector('.card-cd');
+            if (cd > 0) { cdEl.textContent = `${Math.ceil(cd)}s`; cdEl.classList.remove('hidden'); }
+            else cdEl.classList.add('hidden');
+          });
+        } else if (this.activeTab === 'skills') {
+          Object.values(CONFIG.skills).forEach(s => {
+            const btn = document.getElementById(`btn-skill-${s.id}`);
+            if (!btn) return;
+            const cd = this.skillCooldowns[s.id] || 0;
+            btn.disabled = cd > 0;
+            const cdEl = btn.querySelector('.card-cd');
+            if (cd > 0) { cdEl.textContent = `${Math.ceil(cd)}s`; cdEl.classList.remove('hidden'); }
+            else cdEl.classList.add('hidden');
+          });
         }
 
-        // Update affordability & cooldowns on dock
-        document.querySelectorAll('#tower-bar .card-btn').forEach(btn => {
-          btn.disabled = this.gold < Number(btn.dataset.cost);
-        });
-        Object.values(CONFIG.units).forEach(u => {
-          const btn = document.getElementById(`btn-unit-${u.id}`);
-          if (!btn) return;
-          const cd = this.unitCooldowns[u.id] || 0;
-          btn.disabled = this.gold < u.cost || this.units.length >= this.maxPop || cd > 0;
-          const cdEl = btn.querySelector('.card-cd');
-          if (cd > 0) { cdEl.textContent = `${Math.ceil(cd)}s`; cdEl.classList.remove('hidden'); }
-          else cdEl.classList.add('hidden');
-        });
-        Object.values(CONFIG.skills).forEach(s => {
-          const btn = document.getElementById(`btn-skill-${s.id}`);
-          if (!btn) return;
-          const cd = this.skillCooldowns[s.id] || 0;
-          btn.disabled = cd > 0;
-          const cdEl = btn.querySelector('.card-cd');
-          if (cd > 0) { cdEl.textContent = `${Math.ceil(cd)}s`; cdEl.classList.remove('hidden'); }
-          else cdEl.classList.add('hidden');
-        });
-
-        // Keep unit HP live in inspector
         if (this.selectedEntity?.kind === 'unit') {
           const u = this.selectedEntity.ref;
           const firstStat = document.querySelector('#insp-stats .insp-stat strong');
@@ -2481,6 +3328,14 @@
       togglePause() {
         this.paused = !this.paused;
         document.getElementById('btn-pause').textContent = this.paused ? '▶' : '⏸';
+      }
+
+      toggleAutoWave() {
+        this.autoWave = !this.autoWave;
+        const topBtn = document.getElementById('btn-auto-wave');
+        topBtn.classList.toggle('btn-toggle-on', this.autoWave);
+        topBtn.textContent = this.autoWave ? '🔄 Tự động' : '🔄 Thủ công';
+        this.updateWaveBanners();
       }
 
       updateMenuUI() {
@@ -2539,14 +3394,13 @@
         const gfxEl = document.getElementById('gfx-quality');
         sfxEl.value = s.sfx; ambEl.value = s.amb; gfxEl.value = s.quality;
 
-        document.getElementById('btn-open-settings').onclick = () => document.getElementById('settings-modal').classList.remove('hidden');
+        document.getElementById('btn-open-settings').onclick = () => {
+          document.getElementById('reset-confirm-box').classList.add('hidden');
+          document.getElementById('settings-modal').classList.remove('hidden');
+        };
         document.getElementById('btn-close-settings').onclick = () => document.getElementById('settings-modal').classList.add('hidden');
-        sfxEl.oninput = () => {
-          s.sfx = parseFloat(sfxEl.value); this.audio.setVolumes(s.sfx, s.amb); this.saveMgr.save();
-        };
-        ambEl.oninput = () => {
-          s.amb = parseFloat(ambEl.value); this.audio.setVolumes(s.sfx, s.amb); this.saveMgr.save();
-        };
+        sfxEl.oninput = () => { s.sfx = parseFloat(sfxEl.value); this.audio.setVolumes(s.sfx, s.amb); this.saveMgr.save(); };
+        ambEl.oninput = () => { s.amb = parseFloat(ambEl.value); this.audio.setVolumes(s.sfx, s.amb); this.saveMgr.save(); };
         gfxEl.onchange = () => {
           s.quality = gfxEl.value;
           this.sceneMgr.applyQuality(s.quality);
@@ -2554,19 +3408,45 @@
           this.saveMgr.save();
         };
         document.getElementById('btn-reset-save').onclick = () => {
-          if (confirm('Bạn có chắc muốn xóa toàn bộ huy chương và nâng cấp?')) {
-            this.saveMgr.reset();
-            this.updateMenuUI();
-            this.notify('Đã đặt lại dữ liệu lưu!', '#0284c7');
-          }
+          document.getElementById('reset-confirm-box').classList.remove('hidden');
+        };
+        document.getElementById('btn-reset-cancel').onclick = () => {
+          document.getElementById('reset-confirm-box').classList.add('hidden');
+        };
+        document.getElementById('btn-reset-confirm').onclick = () => {
+          this.saveMgr.reset();
+          this.updateMenuUI();
+          document.getElementById('reset-confirm-box').classList.add('hidden');
+          this.notify('Đã đặt lại dữ liệu lưu!', '#0284c7');
         };
 
-        // In-Game Top Controls
+        // Wave & Top Controls
+        document.getElementById('btn-cam-mode').onclick = () => {
+          const mode = this.sceneMgr.toggleCameraMode();
+          const btn = document.getElementById('btn-cam-mode');
+          btn.textContent = mode === 'pan' ? '✋ Kéo' : '🔄 Xoay';
+          btn.classList.toggle('btn-toggle-on', mode === 'pan');
+          this.notify(mode === 'pan' ? '✋ Chế độ Kéo: 1 ngón / Chuột trái để di chuyển bản đồ' : '🔄 Chế độ Xoay: 1 ngón / Chuột trái để xoay 3D', '#0284c7');
+        };
+        document.getElementById('btn-reset-cam').onclick = () => this.sceneMgr.resetCamera(true);
+        document.getElementById('btn-start-battle').onclick = () => this.startNextWave(false);
         document.getElementById('btn-next-wave').onclick = () => this.startNextWave(true);
+        document.getElementById('btn-auto-wave').onclick = () => this.toggleAutoWave();
+        document.getElementById('btn-inter-auto').onclick = () => this.toggleAutoWave();
         document.getElementById('btn-pause').onclick = () => this.togglePause();
         document.getElementById('btn-speed').onclick = () => {
           this.speed = this.speed === 1 ? 2 : (this.speed === 2 ? 3 : 1);
           document.getElementById('btn-speed').textContent = `${this.speed}x`;
+        };
+        document.getElementById('btn-toggle-arrows').onclick = () => {
+          this.sceneMgr.arrowsVisible = !this.sceneMgr.arrowsVisible;
+          document.getElementById('btn-toggle-arrows').classList.toggle('btn-toggle-on', this.sceneMgr.arrowsVisible);
+        };
+        document.getElementById('btn-toggle-scout').onclick = () => {
+          document.getElementById('scout-popover').classList.toggle('hidden');
+        };
+        document.getElementById('btn-close-scout').onclick = () => {
+          document.getElementById('scout-popover').classList.add('hidden');
         };
         document.getElementById('btn-help').onclick = () => document.getElementById('help-modal').classList.remove('hidden');
         document.getElementById('btn-close-help').onclick = () => document.getElementById('help-modal').classList.add('hidden');
@@ -2574,11 +3454,18 @@
         document.getElementById('btn-cancel-mode').onclick = () => this.cancelAction();
         document.getElementById('btn-close-insp').onclick = () => this.clearSelection();
 
+        // Collapsible Bottom Dock Tabs
+        document.getElementById('tab-towers').onclick = () => this.openTab('towers');
+        document.getElementById('tab-units').onclick = () => this.openTab('units');
+        document.getElementById('tab-skills').onclick = () => this.openTab('skills');
+        document.getElementById('btn-close-tray').onclick = () => this.closeTray();
+
         const goMenu = () => {
           this.clearMatch();
           this.state = 'menu';
           document.getElementById('hud').classList.add('hidden');
           document.getElementById('result-modal').classList.add('hidden');
+          document.getElementById('scout-popover').classList.add('hidden');
           document.getElementById('main-menu').classList.remove('hidden');
           this.updateMenuUI();
         };
@@ -2588,8 +3475,10 @@
       }
     }
 
-    // Boot Game
-    window.fortressCommand = new GameEngine();
+    // Boot Game on Window Load
+    window.addEventListener('load', () => {
+      window.fortressCommand = new GameEngine();
+    });
   </script>
 </body>
 </html>
