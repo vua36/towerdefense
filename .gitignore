@@ -69,3 +69,10 @@ server-data/
 /Assets/**/*.woff2
 /assets/**/*.woff2
 .project-config.json
+
+# Wasteland Wardens ships its supplied Punko artwork and runtime cutouts.
+!/assets/wasteland/
+!/assets/wasteland/sheets/
+!/assets/wasteland/sheets/*.png
+!/assets/wasteland/runtime/
+!/assets/wasteland/runtime/*.png

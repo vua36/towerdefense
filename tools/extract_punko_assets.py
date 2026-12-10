@@ -65,6 +65,24 @@ ASSETS: dict[str, tuple[str, tuple[int, int, int, int]]] = {
     'projectile_shuriken': ('07_projectiles_attack_vfx.png', (150, 1160, 390, 1330)),
     'projectile_dark_void': ('07_projectiles_attack_vfx.png', (1080, 1160, 1340, 1330)),
     'projectile_cleric_heal': ('07_projectiles_attack_vfx.png', (2050, 1160, 2320, 1330)),
+    # Representative original frames for transient battlefield VFX. These are
+    # source pixels from the supplied animation sheets, not newly drawn art.
+    'fx_fireball_cast': ('08_active_skill_animations.png', (110, 275, 355, 485)),
+    'fx_lightning_climax': ('08_active_skill_animations.png', (2070, 275, 2320, 485)),
+    'fx_freeze_climax': ('08_active_skill_animations.png', (820, 560, 1080, 790)),
+    'fx_shield_active': ('08_active_skill_animations.png', (2070, 560, 2340, 790)),
+    'fx_snowball_climax': ('08_active_skill_animations.png', (820, 850, 1080, 1080)),
+    'fx_arrow_climax': ('08_active_skill_animations.png', (2070, 850, 2340, 1080)),
+    'fx_fire_spin_climax': ('08_active_skill_animations.png', (820, 1140, 1080, 1375)),
+    'fx_molotov_climax': ('08_active_skill_animations.png', (2070, 1140, 2340, 1375)),
+    'fx_boss_attack': ('09_monster_boss_attacks.png', (1940, 985, 2210, 1195)),
+    'fx_hit_impact': ('09_monster_boss_attacks.png', (765, 500, 990, 700)),
+    'fx_death': ('10_final_assets_ui.png', (1430, 1010, 1730, 1195)),
+    'fortress_wall_75': ('10_final_assets_ui.png', (1440, 295, 1715, 610)),
+    'fortress_wall_50': ('10_final_assets_ui.png', (1760, 295, 2035, 610)),
+    'fortress_wall_25': ('10_final_assets_ui.png', (2080, 295, 2360, 610)),
+    'banner_victory': ('10_final_assets_ui.png', (2190, 1020, 2555, 1135)),
+    'banner_defeat': ('10_final_assets_ui.png', (2190, 1140, 2555, 1255)),
 }
 
 

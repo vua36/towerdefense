@@ -33,6 +33,10 @@ const PROJECTILE_ART := {
 	2: "projectile_fireball", 3: "projectile_lightning", 4: "projectile_ice_shard",
 	5: "projectile_shuriken", 6: "projectile_dark_void",
 }
+const SKILL_FX_ART := [
+	"fx_fireball_cast", "fx_lightning_climax", "fx_freeze_climax", "fx_shield_active",
+	"fx_snowball_climax", "fx_arrow_climax", "fx_fire_spin_climax", "fx_molotov_climax",
+]
 
 var ui_font: Font
 var mode := "title"
@@ -60,6 +64,7 @@ var enemies: Array[Dictionary] = []
 var towers: Array[Dictionary] = []
 var shots: Array[Dictionary] = []
 var fields: Array[Dictionary] = []
+var vfx: Array[Dictionary] = []
 var cooldowns := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var textures: Dictionary = {}
 var artwork: Dictionary = {}
@@ -84,10 +89,17 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	elapsed += delta
 	message_clock = maxf(0.0, message_clock - delta)
-	if mode != "battle" or paused or ended:
+	if mode != "battle":
+		queue_redraw()
+		return
+	if paused:
 		queue_redraw()
 		return
 	var dt := minf(delta, 0.05)
+	_update_vfx(dt)
+	if ended:
+		queue_redraw()
+		return
 	mana = minf(999.0, mana + dt * 2.4)
 	for i in range(cooldowns.size()): cooldowns[i] = maxf(0.0, cooldowns[i] - dt)
 	for f in fields: f.time -= dt
@@ -105,6 +117,7 @@ func _process(delta: float) -> void:
 			ended = true
 			victory = true
 			message = "Ba chương đã được bảo vệ!"
+			_spawn_vfx("banner_victory", Vector2(640, 300), 2.2, Vector2(360, 112))
 		else:
 			mana += 22.0
 			message = "Đợt %d đã bị đẩy lui. Nhận thêm 22 Mana." % wave
@@ -178,8 +191,12 @@ func _draw_field() -> void:
 			else:
 				_draw_tower(tower)
 		# Hero and fortress wall use the supplied sprite sheet artwork.
-		_draw_panel(Rect2(388, 548, 150, 45), Color("36454a"))
-		_draw_asset("fortress_wall", Vector2(464, 555), Vector2(140, 62))
+			_draw_panel(Rect2(388, 548, 150, 45), Color("36454a"))
+			var wall_asset := "fortress_wall"
+			if wall_hp <= 25.0: wall_asset = "fortress_wall_25"
+			elif wall_hp <= 50.0: wall_asset = "fortress_wall_50"
+			elif wall_hp < 100.0: wall_asset = "fortress_wall_75"
+			_draw_asset(wall_asset, Vector2(464, 555), Vector2(140, 62))
 		_draw_asset("hero_idle", Vector2(464, 508), Vector2(68, 92))
 		_draw_text(Vector2(464, 580), "PUNKO", 11, Color("f0d59f"), HORIZONTAL_ALIGNMENT_CENTER)
 		# Enemies, projectile trails and status rings.
@@ -188,7 +205,8 @@ func _draw_field() -> void:
 			var color: Color = s.color
 			draw_line(s.pos, s.pos - s.dir * 12.0, Color(color, 0.28), 2.0)
 			_draw_asset(str(PROJECTILE_ART.get(int(s.kind), "")), s.pos, Vector2(34, 34), s.dir.angle())
-	for f in fields: _draw_effect(f)
+		for f in fields: _draw_effect(f)
+		for fx in vfx: _draw_vfx(fx)
 	if not message.is_empty() and message_clock > 0.0:
 		_draw_panel(Rect2(225, 92, 520, 34), Color("122129"))
 		_draw_text(Vector2(485, 115), message, 13, Color("f1dfc3"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -273,12 +291,25 @@ func _draw_effect(f: Dictionary) -> void:
 		draw_circle(p, r, color)
 		draw_arc(p, r, 0, TAU, 40, color.lightened(0.4), 2.0)
 
+func _draw_vfx(fx: Dictionary) -> void:
+	var p: Vector2 = fx.pos
+	var duration: float = maxf(0.1, float(fx.duration))
+	var progress: float = clampf(1.0 - float(fx.time) / duration, 0.0, 1.0)
+	var alpha := clampf(1.0 - progress, 0.0, 1.0)
+	var color: Color = fx.get("color", Color.WHITE)
+	color.a = 0.2 * alpha
+	draw_circle(p, 18.0 + progress * 28.0, color)
+	var box: Vector2 = fx.get("box", Vector2(82, 82))
+	var scale := 0.82 + progress * 0.18
+	_draw_asset(str(fx.asset), p, box * scale, float(fx.get("rotation", 0.0)))
+
 func _draw_modal(title: String, body: String, button: String) -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.04, 0.05, 0.78))
 	_draw_panel(Rect2(350, 245, 580, 220), Color("1c2d34"))
-	_draw_text(Vector2(640, 298), title, 28, Color("f0ce92"), HORIZONTAL_ALIGNMENT_CENTER)
-	_draw_text(Vector2(640, 340), body, 15, Color("d4ded7"), HORIZONTAL_ALIGNMENT_CENTER)
-	_draw_button(Rect2(475, 380, 330, 56), button, Color("ad653d"))
+	_draw_asset("banner_victory" if victory else "banner_defeat", Vector2(640, 286), Vector2(300, 92))
+	_draw_text(Vector2(640, 337), title, 28, Color("f0ce92"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(640, 370), body, 15, Color("d4ded7"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_button(Rect2(475, 395, 330, 56), button, Color("ad653d"))
 
 func _draw_card(id: String, rect: Rect2) -> void:
 	if textures.has(id): draw_texture_rect(textures[id], rect, false)
@@ -359,7 +390,7 @@ func _handle_tap(p: Vector2) -> void:
 func _start_game() -> void:
 	mode = "battle"; paused = false; ended = false; victory = false; wave = 0
 	wall_hp = 100.0; mana = 130.0; rush = 0.0; selected_tower = -1; selected_skill = -1; selected_entity = -1
-	enemies.clear(); towers.clear(); shots.clear(); fields.clear(); spawn_queue.clear(); wave_kills = 0; next_id = 1
+	enemies.clear(); towers.clear(); shots.clear(); fields.clear(); vfx.clear(); spawn_queue.clear(); wave_kills = 0; next_id = 1
 	cooldowns.fill(0.0); wave_active = false; message = "Chọn tháp bên phải, rồi chạm một ô trống."; message_clock = 5.0
 
 func _start_wave() -> void:
@@ -400,7 +431,9 @@ func _spawn_enemy(kind: String, lane: int, boss: bool) -> void:
 		"wasp": hp *= 0.65; speed *= 1.35; color = Color("78bdcf")
 		"bomber": hp *= 0.9; speed *= 1.05; damage = 24.0; color = Color("e0a356")
 	if boss: hp = 950.0 + wave * 180.0; speed = 20.0; damage = 20.0; color = Color("d44f46")
-	enemies.append({"id": _id(), "kind": kind, "lane": lane, "pos": Vector2(LANES[lane], 90.0), "hp": hp, "max_hp": hp, "speed": speed, "damage": damage, "cool": 0.0, "slow": 0.0, "burn": 0.0, "burn_clock": 0.0, "boss": boss, "color": color})
+	var spawn_pos := Vector2(LANES[lane], 90.0)
+	enemies.append({"id": _id(), "kind": kind, "lane": lane, "pos": spawn_pos, "hp": hp, "max_hp": hp, "speed": speed, "damage": damage, "cool": 0.0, "slow": 0.0, "burn": 0.0, "burn_clock": 0.0, "boss": boss, "color": color})
+	if boss: _spawn_vfx("fx_boss_attack", spawn_pos + Vector2(0, 34), 0.85, Vector2(120, 90))
 
 func _update_towers(dt: float) -> void:
 	for t in towers:
@@ -453,6 +486,7 @@ func _update_shots(dt: float) -> void:
 		s.time -= dt
 		if delta.length() < 13.0:
 			var kind: int = s.kind
+			_spawn_vfx("fx_hit_impact", target.pos, 0.38, Vector2(62, 48))
 			if kind == 1:
 				for e in enemies:
 					if e.pos.distance_to(target.pos) < 78.0: _damage_enemy(e.id, s.damage, "blast")
@@ -486,23 +520,33 @@ func _update_enemies(dt: float) -> void:
 			if e.cool <= 0.0:
 				if blocker.shield > 0.0: blocker.shield = maxf(0.0, blocker.shield - e.damage)
 				else: blocker.hp -= e.damage
+				_spawn_vfx("fx_boss_attack" if e.boss else "fx_hit_impact", blocker.pos, 0.55, Vector2(86, 68))
 				e.cool = 0.9
-				if e.kind == "bomber":
-					for t in towers:
-						if t.pos.distance_to(blocker.pos) < 120.0: t.hp -= 45.0
-					e.hp = 0.0
+			if e.kind == "bomber":
+				for t in towers:
+					if t.pos.distance_to(blocker.pos) < 120.0: t.hp -= 45.0
+				e.hp = 0.0
 		else:
 			var speed: float = e.speed * (0.55 if e.slow > 0.0 else 1.0)
 			e.pos.y += speed * dt
 			if e.pos.y >= 540.0:
 				wall_hp = maxf(0.0, wall_hp - e.damage)
 				if e.kind == "bomber": wall_hp = maxf(0.0, wall_hp - 12.0)
+				_spawn_vfx("fx_boss_attack" if e.boss else "fx_hit_impact", Vector2(464, 555), 0.7, Vector2(100, 78))
 				e.hp = 0.0
 		if e.hp <= 0.0:
+			if not e.has("death_fx"):
+				e.death_fx = true
+				_spawn_vfx("fx_death", e.pos, 0.8 if not e.boss else 1.15, Vector2(76, 58) if not e.boss else Vector2(130, 100))
 			if e.pos.y < 540.0: mana += 4.0; rush = minf(100.0, rush + 5.0); wave_kills += 1
 		if wall_hp <= 0.0:
 			ended = true; victory = false; wave_active = false; message = "Tường thành đã sụp đổ."; message_clock = 10.0
+			_spawn_vfx("banner_defeat", Vector2(640, 300), 2.2, Vector2(360, 112))
 	enemies = enemies.filter(func(e): return e.hp > 0.0)
+	for t in towers:
+		if t.hp <= 0.0 and not t.has("death_fx"):
+			t.death_fx = true
+			_spawn_vfx("fx_death", t.pos, 0.75, Vector2(70, 54))
 	towers = towers.filter(func(t): return t.hp > 0.0)
 
 func _update_fields(dt: float) -> void:
@@ -528,9 +572,11 @@ func _cast_skill(skill: int, p: Vector2) -> void:
 	if mana < SKILL_COSTS[skill]: message = "Không đủ Mana."; message_clock = 2.0; return
 	var cd: float = [9.0, 10.0, 13.0, 15.0, 11.0, 12.0, 14.0, 12.0][skill]
 	if cooldowns[skill] > 0: message = "Kỹ năng đang hồi."; message_clock = 2.0; return
+	var fx_pos := p
 	if skill == 3 or skill == 6:
 		var t := _nearest_tower(p, 65.0)
 		if t.is_empty(): message = "Chạm gần một tháp để dùng kỹ năng này."; message_clock = 2.0; return
+		fx_pos = t.pos
 		if skill == 3: t.shield = 8.0; fields.append({"type":"shield", "pos":t.pos, "radius":35.0, "time":8.0, "duration":8.0, "color":Color("76dff0")})
 		else: fields.append({"type":"fire_spin", "pos":t.pos, "radius":90.0, "time":6.0, "duration":6.0, "tick":0.0, "color":Color("ff773c")})
 	elif skill == 4:
@@ -560,6 +606,7 @@ func _cast_skill(skill: int, p: Vector2) -> void:
 				if e.pos.distance_to(at) < 46.0: e.hp -= 52.0
 	else:
 		fields.append({"type":"molotov", "pos":p, "radius":105.0, "time":5.0, "duration":5.0, "tick":0.0, "color":Color("f27a3d")})
+	_spawn_vfx(SKILL_FX_ART[skill], fx_pos, 1.05, Vector2(125, 105))
 	mana -= SKILL_COSTS[skill]; cooldowns[skill] = cd
 	message = "%s!" % SKILL_NAMES[skill]; message_clock = 2.0
 
@@ -571,6 +618,7 @@ func _place_tower(lane: int, row: int) -> void:
 	if mana < cost: message = "Không đủ Mana để xây tháp."; message_clock = 2.0; return
 	mana -= cost
 	towers.append({"id":_id(), "kind":selected_tower, "pos":pos, "lane":lane, "row":row, "hp":100.0, "max_hp":100.0, "level":1, "cool":0.25, "prod":2.0, "shield":0.0})
+	_spawn_vfx("fx_fireball_cast", pos, 0.7, Vector2(70, 58))
 	selected_entity = towers[-1].id
 	message = "%s đã dựng." % TOWER_NAMES[selected_tower]; message_clock = 1.8
 
@@ -581,18 +629,29 @@ func _upgrade_selected() -> void:
 	var cost: int = int(TOWER_COSTS[t.kind] * t.level * 0.7)
 	if mana < cost: message = "Cần %d Mana để nâng cấp." % cost; message_clock = 2.0; return
 	mana -= cost; t.level += 1; t.max_hp += 30.0; t.hp = minf(t.max_hp, t.hp + 30.0)
+	_spawn_vfx("fx_shield_active", t.pos, 0.8, Vector2(82, 70))
 	message = "%s lên cấp %d." % [TOWER_NAMES[t.kind], t.level]; message_clock = 2.0
 
 func _sell_selected() -> void:
 	for i in range(towers.size()):
-		if towers[i].id == selected_entity:
-			mana += int(TOWER_COSTS[towers[i].kind] * 0.45)
-			towers.remove_at(i); selected_entity = -1; message = "Đã thu hồi tháp."; message_clock = 2.0; return
+			if towers[i].id == selected_entity:
+				mana += int(TOWER_COSTS[towers[i].kind] * 0.45)
+				_spawn_vfx("fx_snowball_climax", towers[i].pos, 0.65, Vector2(72, 60))
+				towers.remove_at(i); selected_entity = -1; message = "Đã thu hồi tháp."; message_clock = 2.0; return
 
 func _damage_enemy(id: int, amount: float, _type: String) -> void:
 	var e := _enemy_by_id(id)
 	if e.is_empty(): return
 	e.hp -= amount
+
+func _spawn_vfx(asset_id: String, pos: Vector2, duration: float, box: Vector2, color := Color.WHITE) -> void:
+	if asset_id.is_empty() or not artwork.has(asset_id): return
+	vfx.append({"asset": asset_id, "pos": pos, "time": duration, "duration": duration, "box": box, "color": color})
+	if vfx.size() > 80: vfx.pop_front()
+
+func _update_vfx(dt: float) -> void:
+	for fx in vfx: fx.time -= dt
+	vfx = vfx.filter(func(fx): return fx.time > 0.0)
 
 func _tower_blocking(e: Dictionary) -> Dictionary:
 	var found: Dictionary = {}
