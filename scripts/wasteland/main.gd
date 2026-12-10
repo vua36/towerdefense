@@ -10,6 +10,29 @@ const SKILL_COSTS := [25, 22, 28, 20, 22, 24, 26, 20]
 const LANES := [145.0, 340.0, 535.0, 730.0]
 const ROWS := [235.0, 365.0, 495.0]
 const FONT_PATH := "res://assets/wasteland/fonts/noto_regular.tres"
+const ART_ROOT := "res://assets/wasteland/runtime/"
+const TOWER_ART := [
+	"tower_iron_golem", "tower_cannon", "tower_pyromancer", "tower_electromancer",
+	"tower_cryomancer", "tower_ninja", "tower_dark_mage", "tower_cleric", "tower_mana_crystal",
+]
+const TOWER_EVO_ART := [
+	"tower_iron_golem_evo", "tower_cannon_evo", "tower_pyromancer_evo", "tower_electromancer_evo",
+	"tower_cryomancer_evo", "tower_ninja_evo", "tower_dark_mage_evo", "tower_cleric_evo", "tower_mana_crystal_evo",
+]
+const ENEMY_ART := {
+	"goblin": "enemy_goblin", "hound": "enemy_hound", "brute": "enemy_brute",
+	"necro": "enemy_necro", "wasp": "enemy_wasp", "bomber": "enemy_bomber",
+}
+const BOSS_ART := {
+	"Wasteland Warlord": "boss_wasteland_warlord",
+	"Pharaoh Tomb Colossus": "boss_pharaoh_colossus",
+	"Kraken Mecha-Leviathan": "boss_kraken_leviathan",
+}
+const PROJECTILE_ART := {
+	-1: "projectile_hero_bolt", 0: "projectile_iron_slam", 1: "projectile_cannon_blast",
+	2: "projectile_fireball", 3: "projectile_lightning", 4: "projectile_ice_shard",
+	5: "projectile_shuriken", 6: "projectile_dark_void",
+}
 
 var ui_font: Font
 var mode := "title"
@@ -39,6 +62,7 @@ var shots: Array[Dictionary] = []
 var fields: Array[Dictionary] = []
 var cooldowns := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var textures: Dictionary = {}
+var artwork: Dictionary = {}
 var elapsed := 0.0
 
 func _ready() -> void:
@@ -48,6 +72,12 @@ func _ready() -> void:
 	for id in TOWER_IDS + SKILL_IDS + ["punko_hero"]:
 		var path: String = CARD_ROOT + id + ".png"
 		if ResourceLoader.exists(path): textures[id] = load(path)
+	var art_dir := DirAccess.open(ART_ROOT)
+	if art_dir != null:
+		for file_name in art_dir.get_files():
+			if file_name.ends_with(".png"):
+				var art_id := file_name.trim_suffix(".png")
+				artwork[art_id] = load(ART_ROOT + file_name)
 	set_process(true)
 	queue_redraw()
 
@@ -147,20 +177,17 @@ func _draw_field() -> void:
 				draw_arc(pos + Vector2(0, 2), 22, 0, TAU, 36, Color("c7a96f"), 2.0)
 			else:
 				_draw_tower(tower)
-	# Hero and fortress wall.
-	_draw_panel(Rect2(388, 548, 150, 45), Color("36454a"))
-	draw_rect(Rect2(398, 550, 132, 14), Color("a6a07e"))
-	for x in range(403, 530, 25): draw_rect(Rect2(x, 542, 14, 13), Color("aaa17f"))
-	draw_circle(Vector2(464, 525), 24, Color("4bc7b1"))
-	draw_circle(Vector2(464, 517), 10, Color("eac38d"))
-	draw_line(Vector2(464, 524), Vector2(501, 507), Color("f1cc76"), 5.0)
-	_draw_text(Vector2(464, 580), "PUNKO", 11, Color("f0d59f"), HORIZONTAL_ALIGNMENT_CENTER)
-	# Enemies, projectile trails and status rings.
-	for e in enemies: _draw_enemy(e)
-	for s in shots:
-		var color: Color = s.color
-		draw_line(s.pos, s.pos - s.dir * 15.0, color.darkened(0.4), 3.0)
-		draw_circle(s.pos, 5.0, color)
+		# Hero and fortress wall use the supplied sprite sheet artwork.
+		_draw_panel(Rect2(388, 548, 150, 45), Color("36454a"))
+		_draw_asset("fortress_wall", Vector2(464, 555), Vector2(140, 62))
+		_draw_asset("hero_idle", Vector2(464, 508), Vector2(68, 92))
+		_draw_text(Vector2(464, 580), "PUNKO", 11, Color("f0d59f"), HORIZONTAL_ALIGNMENT_CENTER)
+		# Enemies, projectile trails and status rings.
+		for e in enemies: _draw_enemy(e)
+		for s in shots:
+			var color: Color = s.color
+			draw_line(s.pos, s.pos - s.dir * 12.0, Color(color, 0.28), 2.0)
+			_draw_asset(str(PROJECTILE_ART.get(int(s.kind), "")), s.pos, Vector2(34, 34), s.dir.angle())
 	for f in fields: _draw_effect(f)
 	if not message.is_empty() and message_clock > 0.0:
 		_draw_panel(Rect2(225, 92, 520, 34), Color("122129"))
@@ -202,15 +229,14 @@ func _draw_skills() -> void:
 func _draw_enemy(e: Dictionary) -> void:
 	var p: Vector2 = e.pos
 	var c: Color = e.color
+	var asset_id := str(BOSS_ART.get(str(e.kind), "")) if e.boss else str(ENEMY_ART.get(str(e.kind), "enemy_goblin"))
 	if e.boss:
 		draw_circle(p, 27, Color(0.8, 0.35, 0.2, 0.2))
-		draw_circle(p, 20, c)
+		_draw_asset(asset_id, p + Vector2(0, -34), Vector2(92, 106))
 		draw_rect(Rect2(p.x - 15, p.y - 31, 30, 5), Color("2c211e"))
 		_draw_bar(Rect2(p.x - 15, p.y - 31, 30, 5), float(e.hp) / float(e.max_hp), Color("e56851"))
 	else:
-		draw_circle(p, 13 if e.kind != "wasp" else 10, c)
-		draw_circle(p + Vector2(-4, -3), 2, Color("f7ead1"))
-		draw_circle(p + Vector2(4, -3), 2, Color("f7ead1"))
+		_draw_asset(asset_id, p + Vector2(0, -14), Vector2(48, 52))
 		if e.hp < e.max_hp: _draw_bar(Rect2(p.x - 14, p.y - 21, 28, 4), float(e.hp) / float(e.max_hp), Color("df7060"))
 	if e.burn > 0: draw_circle(p + Vector2(0, -16), 3, Color("ff914b"))
 	if e.slow > 0: draw_arc(p, 17, 0, TAU, 24, Color("79deeb"), 2.0)
@@ -218,12 +244,20 @@ func _draw_enemy(e: Dictionary) -> void:
 func _draw_tower(t: Dictionary) -> void:
 	var p: Vector2 = t.pos
 	if selected_entity == t.id: draw_arc(p, 39, 0, TAU, 32, Color("fff0a5"), 2.0)
-	var col: Color = [Color("8d7860"), Color("bab6a4"), Color("ed8a4d"), Color("6fcbd0"), Color("98dfee"), Color("9e8b5f"), Color("a87be1"), Color("eedb91"), Color("69d2e1")][t.kind]
-	draw_circle(p, 18, col.darkened(0.22))
-	draw_circle(p, 12, col)
-	draw_circle(p + Vector2(0, -2), 5, col.lightened(0.3))
+	var art_id: String = TOWER_EVO_ART[t.kind] if t.level >= 3 else TOWER_ART[t.kind]
+	_draw_asset(art_id, p + Vector2(0, -16), Vector2(76, 88))
 	_draw_text(p + Vector2(0, 30), "★".repeat(t.level), 9, Color("f5dd87"), HORIZONTAL_ALIGNMENT_CENTER)
 	if t.hp < t.max_hp: _draw_bar(Rect2(p.x - 18, p.y - 27, 36, 4), t.hp / t.max_hp, Color("75d091"))
+
+func _draw_asset(asset_id: String, center: Vector2, box: Vector2, rotation := 0.0) -> void:
+	if asset_id.is_empty() or not artwork.has(asset_id): return
+	var texture := artwork[asset_id] as Texture2D
+	if texture == null: return
+	var native := texture.get_size()
+	var scale := minf(box.x / native.x, box.y / native.y)
+	draw_set_transform(center, rotation, Vector2(scale, scale))
+	draw_texture_rect(texture, Rect2(-native * 0.5, native), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_effect(f: Dictionary) -> void:
 	var p: Vector2 = f.pos
