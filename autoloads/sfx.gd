@@ -160,6 +160,39 @@ func play(id: String, audibility:Callable=Callable()) -> bool:
 	return true
 
 
+## Plays a preloaded runtime stream through the same bounded eight-voice SFX pool.
+func play_custom(id: String, stream: AudioStream, volume_db: float = -6.0, cooldown_msec: int = 65) -> bool:
+	if id.is_empty() or stream == null:
+		return false
+	_ensure_bus()
+	var cue_id := StringName("custom_" + id)
+	var now := Time.get_ticks_msec()
+	if now - int(_last_msec_by_id.get(cue_id, -1000)) < maxi(0, cooldown_msec):
+		return false
+	_last_msec_by_id[cue_id] = now
+	var frame := Engine.get_process_frames()
+	if int(_last_started_frame_by_id.get(cue_id, -1)) == frame:
+		_dedupe_count += 1
+		return false
+	if AudioServer.get_driver_name() != "Dummy":
+		var players := _ensure_players()
+		var player := players[_voice_cursor]
+		player.stop()
+		_world_guards.erase(_voice_cursor)
+		player.stream = stream
+		player.bus = BUS_NAME
+		player.pitch_scale = 1.0
+		player.volume_db = clampf(volume_db, -24.0, 0.0)
+		player.play()
+		_voice_cursor = (_voice_cursor + 1) % VOICE_COUNT
+	_audible_start_count += 1
+	_last_raw_id = cue_id
+	_last_resolved_id = cue_id
+	_last_stream_path = "runtime:wasteland/" + id
+	_last_started_frame_by_id[cue_id] = frame
+	return true
+
+
 func bus_for_cue(id: StringName) -> StringName:
 	return UI_BUS_NAME if resolved_id_for(id) in UI_CUES else BUS_NAME
 

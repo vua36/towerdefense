@@ -3,17 +3,16 @@ from __future__ import annotations
 from collections import deque
 from pathlib import Path
 import math
-import shutil
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path('/home/ubuntu/.inventory-punko/pack')
 SHEETS = ROOT / 'assets/wasteland/sheets'
 RUNTIME = ROOT / 'assets/wasteland/runtime'
 
-# Boxes are source-pixel coordinates. They are deliberately hand-set from the
-# supplied sheet panels so labels and neighboring assets are not part of the crop.
+# Boxes use source-sheet pixels. Existing static cutouts are retained for cards,
+# character portraits, and compatibility; the animation tables below add the
+# individual frames used by the Wasteland renderer.
 ASSETS: dict[str, tuple[str, tuple[int, int, int, int]]] = {
     'hero_idle': ('02_model_sprite_sheet_part1.png', (95, 300, 325, 610)),
     'fortress_wall': ('02_model_sprite_sheet_part1.png', (1430, 300, 2030, 610)),
@@ -54,8 +53,6 @@ ASSETS: dict[str, tuple[str, tuple[int, int, int, int]]] = {
     'boss_wasteland_warlord': ('03_model_sprite_sheet_part2.png', (1080, 1240, 1580, 1450)),
     'boss_pharaoh_colossus': ('03_model_sprite_sheet_part2.png', (1640, 1240, 2140, 1450)),
     'boss_kraken_leviathan': ('03_model_sprite_sheet_part2.png', (2200, 1240, 2650, 1450)),
-    # One representative projectile/impact frame per attack family. The game
-    # scales these at draw time without changing their source aspect ratio.
     'projectile_hero_bolt': ('07_projectiles_attack_vfx.png', (235, 300, 485, 485)),
     'projectile_cannon_blast': ('07_projectiles_attack_vfx.png', (1120, 300, 1330, 485)),
     'projectile_iron_slam': ('07_projectiles_attack_vfx.png', (2040, 300, 2320, 485)),
@@ -65,8 +62,6 @@ ASSETS: dict[str, tuple[str, tuple[int, int, int, int]]] = {
     'projectile_shuriken': ('07_projectiles_attack_vfx.png', (150, 1160, 390, 1330)),
     'projectile_dark_void': ('07_projectiles_attack_vfx.png', (1080, 1160, 1340, 1330)),
     'projectile_cleric_heal': ('07_projectiles_attack_vfx.png', (2050, 1160, 2320, 1330)),
-    # Representative original frames for transient battlefield VFX. These are
-    # source pixels from the supplied animation sheets, not newly drawn art.
     'fx_fireball_cast': ('08_active_skill_animations.png', (110, 275, 355, 485)),
     'fx_lightning_climax': ('08_active_skill_animations.png', (2070, 275, 2320, 485)),
     'fx_freeze_climax': ('08_active_skill_animations.png', (820, 560, 1080, 790)),
@@ -77,21 +72,99 @@ ASSETS: dict[str, tuple[str, tuple[int, int, int, int]]] = {
     'fx_molotov_climax': ('08_active_skill_animations.png', (2070, 1140, 2340, 1375)),
     'fx_boss_attack': ('09_monster_boss_attacks.png', (1940, 985, 2210, 1195)),
     'fx_hit_impact': ('09_monster_boss_attacks.png', (765, 500, 990, 700)),
-    'fx_death': ('10_final_assets_ui.png', (1430, 1010, 1730, 1195)),
-    'fortress_wall_75': ('10_final_assets_ui.png', (1440, 295, 1715, 610)),
-    'fortress_wall_50': ('10_final_assets_ui.png', (1760, 295, 2035, 610)),
-    'fortress_wall_25': ('10_final_assets_ui.png', (2080, 295, 2360, 610)),
-    'banner_victory': ('10_final_assets_ui.png', (2190, 1020, 2555, 1135)),
-    'banner_defeat': ('10_final_assets_ui.png', (2190, 1140, 2555, 1255)),
+    'fx_death': ('10_final_assets_ui.png', (1000, 1150, 1275, 1345)),
+    'wall_state_100': ('10_final_assets_ui.png', (1225, 270, 1575, 630)),
+    'fortress_wall_75': ('10_final_assets_ui.png', (1580, 280, 1885, 630)),
+    'fortress_wall_50': ('10_final_assets_ui.png', (1930, 280, 2250, 640)),
+    'fortress_wall_25': ('10_final_assets_ui.png', (2305, 280, 2605, 640)),
+    'drop_exp_gem': ('10_final_assets_ui.png', (990, 1345, 1090, 1425)),
+    'drop_mana_orb': ('10_final_assets_ui.png', (1190, 1345, 1300, 1425)),
+    'drop_gold_coin': ('10_final_assets_ui.png', (1390, 1345, 1500, 1425)),
+    'drop_supply_box': ('10_final_assets_ui.png', (1605, 1345, 1715, 1425)),
+    'hero_rush_idle': ('10_final_assets_ui.png', (75, 1195, 265, 1420)),
+    'hero_rush_charge': ('10_final_assets_ui.png', (360, 1185, 565, 1420)),
+    'hero_rush_overdrive': ('10_final_assets_ui.png', (605, 1180, 830, 1420)),
+    'banner_boss_warning': ('10_final_assets_ui.png', (1830, 920, 2280, 1045)),
+    'banner_victory': ('10_final_assets_ui.png', (1810, 1120, 2280, 1235)),
+    'banner_defeat': ('10_final_assets_ui.png', (1800, 1320, 2270, 1460)),
 }
+
+PHASES = ('cast', 'active', 'climax', 'aftermath')
+ANIMATION_CROPS: dict[str, tuple[str, tuple[int, int, int, int]]] = {}
+
+
+def _box(cx: int, cy: int, width: int, height: int) -> tuple[int, int, int, int]:
+    return (cx - width // 2, cy - height // 2, cx + (width + 1) // 2, cy + (height + 1) // 2)
+
+
+def _register_sequence(prefix: str, sheet: str, centers: list[int], cy: int, widths: list[int], height: int) -> None:
+    for phase, cx, width in zip(PHASES, centers, widths, strict=True):
+        ANIMATION_CROPS[f'{prefix}_{phase}'] = (sheet, _box(cx, cy, width, height))
+
+
+# Sheet 07: three hand-positioned sequence panels in each of three rows.
+PROJECTILE_ROWS = {
+    'hero_bolt': (0, 390), 'cannon_blast': (1, 390), 'iron_slam': (2, 390),
+    'fireball': (0, 845), 'lightning': (1, 845), 'ice_shard': (2, 845),
+    'shuriken': (0, 1290), 'dark_void': (1, 1290), 'cleric_heal': (2, 1290),
+}
+PROJECTILE_CENTERS = [
+    [175, 470, 650, 800], [1020, 1265, 1475, 1650], [1930, 2170, 2405, 2590],
+]
+PROJECTILE_WIDTHS = [210, 220, 225, 190]
+for projectile, (column, cy) in PROJECTILE_ROWS.items():
+    _register_sequence(
+        f'anim_projectile_{projectile}', '07_projectiles_attack_vfx.png',
+        PROJECTILE_CENTERS[column], cy, PROJECTILE_WIDTHS, 205,
+    )
+
+# Sheet 08: eight skill panels. Widths avoid the drawn stage arrows while keeping
+# each painted effect whole; each row uses its own source-pixel baseline.
+SKILL_LAYOUT = {
+    'fireball': ([206, 515, 850, 1195], 383, 190, [230, 220, 260, 260]),
+    'lightning': ([1530, 1850, 2195, 2530], 383, 190, [220, 230, 240, 245]),
+    'freeze': ([206, 515, 850, 1195], 708, 200, [230, 230, 255, 260]),
+    'shield': ([1530, 1850, 2195, 2530], 708, 200, [220, 240, 240, 245]),
+    'snowball': ([206, 515, 850, 1195], 1045, 200, [230, 225, 260, 260]),
+    'arrow': ([1530, 1850, 2180, 2530], 1045, 200, [220, 235, 170, 245]),
+    'fire_spin': ([206, 515, 850, 1195], 1360, 185, [230, 225, 270, 260]),
+    'molotov': ([1530, 1850, 2195, 2530], 1360, 185, [220, 230, 240, 245]),
+}
+for skill, (centers, cy, height, widths) in SKILL_LAYOUT.items():
+    _register_sequence(f'anim_skill_{skill}', '08_active_skill_animations.png', centers, cy, widths, height)
+
+# Sheet 09: three distinct attack panels per row. Centers are measured per
+# panel rather than treating the illustrated frames as an even sprite grid.
+ATTACK_LAYOUT = {
+    'goblin': ([205, 390, 575, 765], 407, [185, 185, 215, 175]),
+    'hound': ([1035, 1270, 1505, 1700], 407, [235, 195, 215, 180]),
+    'brute': ([1910, 2135, 2340, 2550], 407, [190, 185, 215, 180]),
+    'necro': ([205, 400, 600, 770], 866, [185, 185, 210, 175]),
+    'wasp': ([1035, 1270, 1505, 1700], 866, [195, 185, 210, 180]),
+    'bomber': ([1910, 2135, 2340, 2550], 866, [190, 185, 215, 180]),
+    'warlord': ([205, 405, 600, 785], 1321, [195, 195, 220, 185]),
+    'pharaoh': ([1035, 1270, 1505, 1700], 1321, [195, 195, 220, 185]),
+    'kraken': ([1910, 2135, 2340, 2550], 1321, [200, 195, 220, 185]),
+}
+for enemy, (centers, cy, widths) in ATTACK_LAYOUT.items():
+    for phase, cx, width in zip(PHASES, centers, widths, strict=True):
+        ANIMATION_CROPS[f'anim_attack_{enemy}_{phase}'] = (
+            '09_monster_boss_attacks.png', _box(cx, cy, width, 190)
+        )
+
+# Sheet 10 death sequence. Other requested UI/state art is listed in ASSETS.
+DEATH_CENTERS = [1070, 1260, 1465, 1680]
+DEATH_WIDTHS = [210, 140, 170, 175]
+for phase, cx, width in zip(('impact', 'smoke', 'echo', 'bone'), DEATH_CENTERS, DEATH_WIDTHS, strict=True):
+    ANIMATION_CROPS[f'anim_death_{phase}'] = (
+        '10_final_assets_ui.png', _box(cx, 1245, width, 185)
+    )
 
 
 def _background_mask(image: Image.Image) -> Image.Image:
     rgb = image.convert('RGB')
     px = rgb.load()
     w, h = rgb.size
-    # Use the top-left panel background as the local key. Flood fill only
-    # removes connected panel background, preserving enclosed dark artwork.
     border = []
     for x in range(w):
         border.extend((px[x, 4], px[x, h - 5]))
@@ -104,9 +177,11 @@ def _background_mask(image: Image.Image) -> Image.Image:
     visited = bytearray(w * h)
     q: deque[tuple[int, int]] = deque()
     for x in range(w):
-        q.append((x, 0)); q.append((x, h - 1))
+        q.append((x, 0))
+        q.append((x, h - 1))
     for y in range(h):
-        q.append((0, y)); q.append((w - 1, y))
+        q.append((0, y))
+        q.append((w - 1, y))
     while q:
         x, y = q.popleft()
         idx = y * w + x
@@ -114,10 +189,10 @@ def _background_mask(image: Image.Image) -> Image.Image:
             continue
         visited[idx] = 1
         r, g, b = px[x, y]
-        if math.sqrt((r-bg[0])**2 + (g-bg[1])**2 + (b-bg[2])**2) > tolerance:
+        if math.sqrt((r - bg[0]) ** 2 + (g - bg[1]) ** 2 + (b - bg[2]) ** 2) > tolerance:
             continue
-        for nx, ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
-            if 0 <= nx < w and 0 <= ny < h and not visited[ny*w+nx]:
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < w and 0 <= ny < h and not visited[ny * w + nx]:
                 q.append((nx, ny))
     alpha = Image.new('L', (w, h), 255)
     ap = alpha.load()
@@ -131,18 +206,24 @@ def _background_mask(image: Image.Image) -> Image.Image:
 
 
 def main() -> None:
-    SHEETS.mkdir(parents=True, exist_ok=True)
+    if not SHEETS.is_dir():
+        raise SystemExit(f'missing source sheet directory: {SHEETS}')
+    source_sheets = sorted(SHEETS.glob('*.png'))
+    if len(source_sheets) != 10:
+        raise SystemExit(f'expected the 10 supplied source sheets; found {len(source_sheets)} in {SHEETS}')
     RUNTIME.mkdir(parents=True, exist_ok=True)
-    for sheet in sorted(SOURCE.glob('*.png')):
-        shutil.copy2(sheet, SHEETS / sheet.name)
-    for name, (sheet_name, box) in ASSETS.items():
+    crops = {**ASSETS, **ANIMATION_CROPS}
+    for name, (sheet_name, box) in crops.items():
         source = SHEETS / sheet_name
+        if not source.is_file():
+            raise SystemExit(f'missing source sheet for {name}: {source}')
         with Image.open(source) as image:
-            crop = image.crop(box)
-            cutout = _background_mask(crop)
+            if box[0] < 0 or box[1] < 0 or box[2] > image.width or box[3] > image.height:
+                raise SystemExit(f'crop is outside {sheet_name}: {name} {box} vs {image.size}')
+            cutout = _background_mask(image.crop(box))
             cutout.save(RUNTIME / f'{name}.png', optimize=True)
-    print(f'copied {len(list(SHEETS.glob("*.png")))} source sheets')
-    print(f'created {len(ASSETS)} runtime cutouts')
+    print(f'used {len(source_sheets)} tracked source sheets without modifying them')
+    print(f'created {len(ASSETS)} static cutouts and {len(ANIMATION_CROPS)} animation frames')
 
 
 if __name__ == '__main__':

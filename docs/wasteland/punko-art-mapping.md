@@ -1,31 +1,51 @@
-# Punko artwork mapping
+# Punko artwork and animation mapping
 
-Mốc 2 dùng các sheet PNG được cung cấp trong `assets/wasteland/sheets/`. Bản crop runtime nằm trong `assets/wasteland/runtime/` và được tạo lại bằng `tools/extract_punko_assets.py`. Script chỉ crop theo tọa độ nguồn, giữ tỷ lệ và flood-fill nền panel cục bộ; các sheet gốc không bị thay đổi.
+## Source and extraction
 
-| Tên trong game | Runtime asset | Sheet nguồn | Nơi dùng |
-| --- | --- | --- | --- |
-| Punko | `hero_idle.png` | `02_model_sprite_sheet_part1.png` | Hero ở chân tường và đạn hero |
-| Tường thành | `fortress_wall.png` | `02_model_sprite_sheet_part1.png` | Khu vực phòng thủ phía dưới chiến trường |
-| Iron Golem | `tower_iron_golem.png` | `02_model_sprite_sheet_part1.png` | Ô tháp, loại đánh gần |
-| Cannon | `tower_cannon.png` | `02_model_sprite_sheet_part1.png` | Ô tháp, loại bắn đạn |
-| Electromancer | `tower_electromancer.png` | `02_model_sprite_sheet_part1.png` | Ô tháp, loại sét |
-| Cryomancer | `tower_cryomancer.png` | `02_model_sprite_sheet_part1.png` | Ô tháp, loại băng |
-| Pyromancer | `tower_pyromancer.png` | `03_model_sprite_sheet_part2.png` | Ô tháp, loại lửa |
-| Ninja | `tower_ninja.png` | `03_model_sprite_sheet_part2.png` | Ô tháp, loại phi tiêu |
-| Dark Mage | `tower_dark_mage.png` | `03_model_sprite_sheet_part2.png` | Ô tháp, loại void |
-| Cleric | `tower_cleric.png` | `03_model_sprite_sheet_part2.png` | Ô tháp, hồi phục |
-| Mana Crystal | `tower_mana_crystal.png` | `03_model_sprite_sheet_part2.png` | Ô tháp, tạo mana |
-| Quái thường | `enemy_goblin.png`, `enemy_hound.png`, `enemy_brute.png`, `enemy_wasp.png` | `02_model_sprite_sheet_part1.png` | Các lane trên chiến trường |
-| Quái đặc biệt | `enemy_necro.png`, `enemy_bomber.png`, `enemy_toxic_spitter.png` | `03_model_sprite_sheet_part2.png` | Các wave sau |
-| Boss | `boss_mecha_colossus.png`, `boss_wasteland_warlord.png`, `boss_pharaoh_colossus.png`, `boss_kraken_leviathan.png` | `02_model_sprite_sheet_part1.png`, `03_model_sprite_sheet_part2.png` | Wave boss |
-| Đạn hero | `projectile_hero_bolt.png` | `07_projectiles_attack_vfx.png` | Khi Punko bắn |
-| Đạn Cannon | `projectile_cannon_blast.png` | `07_projectiles_attack_vfx.png` | Khi Cannon bắn |
-| Đòn Iron Golem | `projectile_iron_slam.png` | `07_projectiles_attack_vfx.png` | Khi Iron Golem đánh |
-| Đạn Pyromancer | `projectile_fireball.png` | `07_projectiles_attack_vfx.png` | Khi Pyromancer bắn |
-| Tia Electromancer | `projectile_lightning.png` | `07_projectiles_attack_vfx.png` | Khi Electromancer bắn |
-| Mảnh Cryomancer | `projectile_ice_shard.png` | `07_projectiles_attack_vfx.png` | Khi Cryomancer bắn |
-| Phi tiêu Ninja | `projectile_shuriken.png` | `07_projectiles_attack_vfx.png` | Khi Ninja bắn |
-| Void Dark Mage | `projectile_dark_void.png` | `07_projectiles_attack_vfx.png` | Khi Dark Mage bắn |
-| Hồi phục Cleric | `projectile_cleric_heal.png` | `07_projectiles_attack_vfx.png` | Dành cho lớp hỗ trợ ở mốc hiệu ứng sau |
+The source artwork is the 10 PNG sheets in `assets/wasteland/sheets/`. `tools/extract_punko_assets.py` crops the supplied pixels into `assets/wasteland/runtime/` and never edits the originals. The runtime set contains 73 static cutouts and 108 phase frames. Crops preserve each source aspect ratio; the game renderer fits each texture inside its display box without stretching it. Panel backgrounds are removed with a local flood fill.
 
-Các sheet `01_title_key_art.png`, `04_evo_lv5_towers.png`, `05_card_frames_ui_kit.png`, `06_card_icons.png`, `08_active_skill_animations.png`, `09_monster_boss_attacks.png` và `10_final_assets_ui.png` đã được giữ nguyên trong repo để dùng ở các mốc title, tiến hóa, UI, skill, attack, death và kết quả.
+## Existing static art
+
+| Game art | Runtime cutout | Source sheet |
+| --- | --- | --- |
+| Punko and original wall | `hero_idle.png`, `fortress_wall.png` | `02_model_sprite_sheet_part1.png` |
+| Nine base towers and nine evolved towers | `tower_*.png`, `tower_*_evo.png` | Base: `02_model_sprite_sheet_part1.png` and `03_model_sprite_sheet_part2.png`; evolved: `04_evo_lv5_towers.png` |
+| Goblin, hound, brute, wasp, necromancer, bomber, toxic spitter | `enemy_*.png` | `02_model_sprite_sheet_part1.png` and `03_model_sprite_sheet_part2.png` |
+| Mecha Colossus, Wasteland Warlord, Pharaoh Tomb Colossus, Kraken Mecha-Leviathan | `boss_*.png` | `02_model_sprite_sheet_part1.png` and `03_model_sprite_sheet_part2.png` |
+| Hero bolt, cannon blast, iron slam, fireball, lightning, ice shard, shuriken, dark void, cleric heal | `projectile_*.png` | `07_projectiles_attack_vfx.png` |
+| Eight skill cards | `skill_*.png` | `03_model_sprite_sheet_part2.png` |
+
+## Frame-sequence mapping
+
+The sequence runner uses four equally timed phases. It draws Cast, Active, Climax, then Aftermath; the last phase fades and the VFX entry is removed when its timer expires. VFX are drawn rather than instanced as nodes, and the shared array is capped at 80 entries.
+
+| Game event | Source sheet and runtime IDs | Timing and sound |
+| --- | --- | --- |
+| 8 active skills | `08_active_skill_animations.png`; `anim_skill_{fireball,lightning,freeze,shield,snowball,arrow,fire_spin,molotov}_{cast,active,climax,aftermath}.png` | Each plays for 1.2 s. Its `skill_*` cue starts on Cast; `hit` starts on Climax. Game IDs `freeze_storm`, `bubble_shield`, and `arrow_volley` map to `freeze`, `shield`, and `arrow`. |
+| 9 enemy/boss attacks | `09_monster_boss_attacks.png`; `anim_attack_{goblin,hound,brute,necro,wasp,bomber,warlord,pharaoh,kraken}_{cast,active,climax,aftermath}.png` | Runs when an enemy hits a tower or wall and when a boss arrives. `boss` starts on Cast for boss sequences; `hit` or `wall` plays on Climax. |
+| 9 projectile families | `07_projectiles_attack_vfx.png`; `anim_projectile_{hero_bolt,cannon_blast,iron_slam,fireball,lightning,ice_shard,shuriken,dark_void,cleric_heal}_{cast,active,climax,aftermath}.png` | Cast/Active appear at launch, the matching Active frame follows the moving shot, and Climax/Aftermath play at impact. Cleric healing uses the complete four-phase healing sequence. The firing cue starts on Cast; `hit` plays on Climax. |
+| Death | `10_final_assets_ui.png`; `anim_death_impact.png`, `anim_death_smoke.png`, `anim_death_echo.png`, `anim_death_bone.png` | Four sequential phases play on enemy or tower death. `death` starts on Impact. |
+
+## Sheet 10 state and event art
+
+| Runtime art | Source content and game use |
+| --- | --- |
+| `hero_rush_idle.png`, `hero_rush_charge.png`, `hero_rush_overdrive.png` | Punko's three supplied rush modes. The renderer changes from Idle to Charging at 30% Rush and to Overdrive at 75%; `rush.ogg` plays once when the meter reaches 75%. |
+| `wall_state_100.png`, `fortress_wall_75.png`, `fortress_wall_50.png`, `fortress_wall_25.png` | Four supplied fortress states selected at 100%, below 100%, 50% or lower, and 25% or lower wall HP. The drawing uses aspect-preserving fit. |
+| `drop_exp_gem.png`, `drop_mana_orb.png`, `drop_gold_coin.png`, `drop_supply_box.png` | Supplied item-drop art cycles on enemy death and fades with the death VFX lifetime. |
+| `banner_boss_warning.png`, `banner_victory.png`, `banner_defeat.png` | Boss-arrival warning and end-state banners. Victory/defeat OGG cues start with their corresponding game-state event. |
+
+The older static cutouts for towers, enemies, bosses, cards, and the original fortress remain available for existing UI and gameplay references. Their source locations remain listed in the original runtime extraction table in `tools/extract_punko_assets.py`.
+
+## SFX mapping and playback
+
+`tools/audio/generate_wasteland_sfx.py` deterministically synthesizes 25 short mono OGG/Vorbis cues at 22.05 kHz. The cue files are in `assets/wasteland/audio/`; durations range from 0.15 to 0.70 seconds. The generated set is approximately 130 KB. No source art or sound cue is AI-generated.
+
+| Cue group | Cue IDs | Trigger |
+| --- | --- | --- |
+| Tower actions | `place`, `upgrade`, `sell` | Successful tower placement, upgrade, and sale. |
+| Tower and hero attacks | `shot_melee`, `shot_cannon`, `shot_fire`, `shot_lightning`, `shot_ice`, `shot_blade` | Projectile Cast; one cue is selected by tower/hero attack type. |
+| Skills | `skill_fireball`, `skill_lightning`, `skill_freeze`, `skill_shield`, `skill_snowball`, `skill_arrow`, `skill_fire_spin`, `skill_molotov` | Skill Cast frame. |
+| Combat and round state | `hit`, `death`, `boss`, `wall`, `wave`, `victory`, `defeat`, `rush` | Projectile/attack Climax, death Impact, boss arrival/attack, wall impact, wave start, match result, and Rush-ready threshold. |
+
+The game calls `Sfx.play_custom()` on the existing SFX autoload. That reuses its fixed eight-player `AudioStreamPlayer` pool and `SFX` bus, applies per-cue dB levels, and enforces cue cooldowns plus same-frame deduplication. Audio streams are loaded once when the game scene is ready; no player nodes are created per event.
