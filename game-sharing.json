@@ -1,15 +1,14 @@
 {
   "schemaVersion": 2,
-  "title": "Seed Defense",
-  "description": "Defend the last seed with elemental guardians, combine their powers, and face escalating waves of forest invaders.",
+  "title": "Wasteland Wardens",
+  "description": "Punko and a crew of wasteland defenders hold the fortress against twelve waves and three bosses.",
   "defaultCaptions": {
-    "x": "Defend the last seed in Seed Defense.",
-    "facebook": "Build an elemental defense and protect the last seed in Seed Defense.",
-    "reddit": "Seed Defense — elemental tower defense with guardian merges.",
-    "discord": "Play Seed Defense — build, upgrade, and merge elemental guardians."
+    "x": "Wasteland Wardens: defend the fortress, deploy towers, and stop the wasteland bosses.",
+    "facebook": "Build a defense around Punko and survive twelve escalating waves in Wasteland Wardens.",
+    "reddit": "Wasteland Wardens — a tower defense prototype with Punko, active skills, and three bosses.",
+    "discord": "Play Wasteland Wardens: place towers, spend Mana, and protect the wall."
   },
   "assets": {
-    "og": "assets/template/share/grove-20260924/og.png",
-    "favicon": "assets/template/share/grove-20260924/favicon.png"
+    "favicon": "assets/wasteland/favicon.png"
   }
 }
