@@ -7,8 +7,15 @@ const TOWER_COSTS := [55, 70, 65, 75, 65, 60, 85, 60, 50]
 const SKILL_IDS := ["fireball", "lightning", "freeze_storm", "bubble_shield", "snowball", "arrow_volley", "fire_spin", "molotov"]
 const SKILL_NAMES := ["Cầu lửa", "Sét chuỗi", "Bão băng", "Khiên", "Cầu tuyết", "Mưa tên", "Lửa xoáy", "Molotov"]
 const SKILL_COSTS := [25, 22, 28, 20, 22, 24, 26, 20]
-const LANES := [145.0, 340.0, 535.0, 730.0]
-const ROWS := [235.0, 365.0, 495.0]
+const LANES := [82.0, 267.0, 452.0, 637.0]
+const ROWS := [315.0, 500.0, 685.0]
+const BOARD_LEFT := 0.0
+const BOARD_RIGHT := 720.0
+const BOARD_TOP := 138.0
+const BOARD_BOTTOM := 952.0
+const WALL_Y := 890.0
+const HERO_POS := Vector2(360.0, 824.0)
+const TOWER_NAMES_MOBILE := ["Thiết giáp", "Pháo", "Pháp sư lửa", "Điện", "Băng", "Ninja", "Hắc thuật", "Hồi phục", "Tinh thể Mana"]
 const FONT_PATH := "res://assets/wasteland/fonts/noto_regular.tres"
 const ART_ROOT := "res://assets/wasteland/runtime/"
 const TOWER_ART := [
@@ -91,12 +98,16 @@ func _ready() -> void:
 	for id in TOWER_IDS + SKILL_IDS + ["punko_hero"]:
 		var path: String = CARD_ROOT + id + ".png"
 		if ResourceLoader.exists(path): textures[id] = load(path)
-	var art_dir := DirAccess.open(ART_ROOT)
-	if art_dir != null:
-		for file_name in art_dir.get_files():
-				if file_name.ends_with(".png"):
-					var art_id := file_name.trim_suffix(".png")
-					artwork[art_id] = load(ART_ROOT + file_name)
+	var manifest_file := FileAccess.open(ART_ROOT + "manifest.json", FileAccess.READ)
+	if manifest_file != null:
+		var manifest_data: Variant = JSON.parse_string(manifest_file.get_as_text())
+		if manifest_data is Array:
+			for file_name in manifest_data:
+				var file_path := str(file_name)
+				if file_path.ends_with(".png"):
+					var texture := load(ART_ROOT + file_path)
+					if texture is Texture2D:
+						artwork[file_path.trim_suffix(".png")] = texture
 	for cue in SFX_CUES:
 		var cue_id := str(cue)
 		var stream_path: String = SFX_ROOT + cue_id + ".ogg"
@@ -135,7 +146,7 @@ func _process(delta: float) -> void:
 			ended = true
 			victory = true
 			message = "Ba chương đã được bảo vệ!"
-			_spawn_vfx("banner_victory", Vector2(640, 300), 2.2, Vector2(360, 112))
+			_spawn_vfx("banner_victory", Vector2(360, 670), 2.2, Vector2(360, 112))
 			_play_sfx("victory", -5.0, 1000)
 		else:
 			mana += 22.0
@@ -145,9 +156,184 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if mode == "title":
-		_draw_title()
+		_draw_title_mobile()
 	else:
-		_draw_battle()
+		_draw_battle_mobile()
+
+func _draw_backdrop_mobile() -> void:
+	draw_rect(Rect2(0, 0, 720, 1560), Color("101a22"))
+	for i in range(9):
+		var y := 160.0 + i * 118.0
+		var offset := float((i * 73) % 150)
+		draw_polygon(PackedVector2Array([Vector2(0, y + 74), Vector2(105 + offset, y - 58), Vector2(275 + offset, y + 74)]), PackedColorArray([Color("1c3036")]))
+		draw_polygon(PackedVector2Array([Vector2(400 + offset * 0.25, y + 74), Vector2(540 + offset * 0.35, y - 70), Vector2(720, y + 74)]), PackedColorArray([Color("1b2c34")]))
+	draw_rect(Rect2(0, BOARD_TOP, 720, BOARD_BOTTOM - BOARD_TOP), Color("27372e"))
+	draw_rect(Rect2(0, 960, 720, 600), Color("121d23"))
+
+func _draw_title_mobile() -> void:
+	_draw_backdrop_mobile()
+	_draw_text(Vector2(360, 152), "WASTELAND", 39, Color("f1d09b"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(360, 198), "WARDENS", 39, Color("f1d09b"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(360, 239), "THỦ THÀNH  •  12 ĐỢT  •  3 TRẬN BOSS", 18, Color("a8c0c2"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_panel(Rect2(76, 280, 568, 602), Color("172832"))
+	_draw_asset("hero_rush_idle", Vector2(360, 512), Vector2(260, 320))
+	_draw_asset("wall_state_100", Vector2(360, 792), Vector2(245, 178))
+	_draw_asset("tower_cannon", Vector2(154, 886), Vector2(114, 105))
+	_draw_asset("tower_pyromancer", Vector2(360, 882), Vector2(114, 105))
+	_draw_asset("tower_ninja", Vector2(566, 886), Vector2(114, 105))
+	_draw_panel(Rect2(56, 1015, 608, 252), Color("172832"))
+	_draw_text(Vector2(360, 1064), "CHỐNG LẠI ĐÀN XÁC SỐNG", 22, Color("f0d29c"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(360, 1110), "Triệu hồi tháp, dùng kỹ năng và nâng cấp đội hình.", 19, Color("e1e2d8"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(360, 1142), "Punko tự động chiến đấu khi từng đợt quái tràn tới.", 19, Color("e1e2d8"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_button(Rect2(80, 1370, 560, 94), "BẮT ĐẦU PHÒNG THỦ", Color("bd713e"))
+	_draw_text(Vector2(360, 1514), "Chạm để chơi  •  Space: tạm dừng  •  Enter: đợt kế", 16, Color("8fa0a2"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_battle_mobile() -> void:
+	_draw_backdrop_mobile()
+	_draw_header_mobile()
+	_draw_field_mobile()
+	_draw_tower_actions_mobile()
+	_draw_shop_mobile()
+	_draw_skills_mobile()
+	if paused:
+		_draw_modal_mobile("TẠM DỪNG", "Chạm tiếp tục để trở lại trận chiến.", "TIẾP TỤC")
+	if ended:
+		_draw_modal_mobile("CHIẾN THẮNG" if victory else "THÀNH THẤT THỦ", "Đã hoàn thành %d / %d đợt  •  Hạ %d quái" % [wave, max_waves, wave_kills], "CHƠI LẠI")
+
+func _draw_header_mobile() -> void:
+	_draw_panel(Rect2(0, 0, 720, 132), Color("15242b"))
+	_draw_text(Vector2(22, 48), "WASTELAND WARDENS", 22, Color("f1d09b"))
+	_draw_text(Vector2(22, 76), "CHƯƠNG %d  •  ĐỢT %d / %d" % [mini(3, int(ceil(float(maxi(1, wave)) / 4.0))), wave, max_waves], 16, Color("a9bbbc"))
+	var start_label := "ĐỢT %d ĐANG TỚI" % (wave + 1) if not wave_active and wave < max_waves else ("ĐỢT ĐANG DIỄN RA" if wave_active else "HOÀN TẤT")
+	_draw_button(Rect2(352, 27, 210, 52), start_label, Color("ad653d"), wave_active or ended)
+	_draw_button(Rect2(620, 22, 78, 62), "Ⅱ", Color("354c54"))
+	_draw_text(Vector2(22, 105), "THÀNH %d%%" % int(wall_hp), 15, Color("f5e8d5"))
+	_draw_bar(Rect2(112, 93, 204, 13), wall_hp / 100.0, Color("d46a52"))
+	_draw_text(Vector2(354, 105), "MANA %d" % int(mana), 15, Color("f5e8d5"))
+	_draw_bar(Rect2(443, 93, 182, 13), mana / 180.0, Color("60c7c5"))
+
+func _draw_field_mobile() -> void:
+	for lane in range(4):
+		var left := float(lane) * 180.0
+		draw_rect(Rect2(left, BOARD_TOP, 180, BOARD_BOTTOM - BOARD_TOP), Color("293b30") if lane % 2 == 0 else Color("26372e"))
+		draw_rect(Rect2(left + 44, BOARD_TOP, 92, BOARD_BOTTOM - BOARD_TOP), Color("51493b"))
+		draw_rect(Rect2(left + 48, BOARD_TOP, 84, BOARD_BOTTOM - BOARD_TOP), Color("625744"))
+		for mark in range(11):
+			var y := BOARD_TOP + 22.0 + mark * 72.0
+			draw_rect(Rect2(left + 83 + (mark % 2) * 7, y, 5, 30), Color("7b6a50"))
+	for lane in range(4):
+		for row in range(3):
+			var pos := Vector2(LANES[lane], ROWS[row])
+			draw_circle(pos + Vector2(0, 14), 53, Color("171f20"))
+			draw_circle(pos + Vector2(0, 7), 48, Color("5e5947"))
+			draw_circle(pos + Vector2(0, 2), 42, Color("8c7952"))
+			var tower := _tower_at(pos)
+			if tower.is_empty():
+				draw_arc(pos + Vector2(0, 2), 33, 0, TAU, 36, Color("c7a96f"), 3.0)
+			else:
+				_draw_tower_mobile(tower)
+	var wall_asset := "wall_state_100"
+	if wall_hp <= 25.0: wall_asset = "fortress_wall_25"
+	elif wall_hp <= 50.0: wall_asset = "fortress_wall_50"
+	elif wall_hp < 100.0: wall_asset = "fortress_wall_75"
+	_draw_asset(wall_asset, Vector2(360, 898), Vector2(182, 154))
+	var hero_asset := "hero_rush_idle"
+	if rush >= 75.0: hero_asset = "hero_rush_overdrive"
+	elif rush >= 30.0: hero_asset = "hero_rush_charge"
+	_draw_asset(hero_asset, HERO_POS + Vector2(0, -10), Vector2(98, 126))
+	_draw_text(Vector2(360, 942), "TƯỜNG THÀNH  •  PUNKO", 13, Color("dfb782"), HORIZONTAL_ALIGNMENT_CENTER)
+	for e in enemies:
+		_draw_enemy_mobile(e)
+	for shot in shots:
+		var shot_color: Color = shot.color
+		draw_line(shot.pos, shot.pos - shot.dir * 17.0, Color(shot_color, 0.42), 3.0)
+		_draw_asset("anim_projectile_%s_active" % str(shot.get("anim", "")), shot.pos, Vector2(46, 46), shot.dir.angle())
+	for field in fields: _draw_effect(field)
+	for fx in vfx: _draw_vfx(fx)
+	if not message.is_empty() and message_clock > 0.0:
+		_draw_panel(Rect2(86, 146, 548, 42), Color("122129"))
+		_draw_text(Vector2(360, 174), message, 14, Color("f1dfc3"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_enemy_mobile(e: Dictionary) -> void:
+	var p: Vector2 = e.pos
+	var asset_id := str(BOSS_ART.get(str(e.kind), "")) if e.boss else str(ENEMY_ART.get(str(e.kind), "enemy_goblin"))
+	if e.boss:
+		draw_circle(p, 48, Color(0.8, 0.35, 0.2, 0.2))
+		_draw_asset(asset_id, p + Vector2(0, -58), Vector2(180, 164))
+		_draw_bar(Rect2(p.x - 42, p.y - 98, 84, 8), float(e.hp) / float(e.max_hp), Color("e56851"))
+	else:
+		_draw_enemy_sprite(asset_id, p + Vector2(0, -40), Vector2(102, 92))
+		if e.hp < e.max_hp: _draw_bar(Rect2(p.x - 24, p.y - 75, 48, 6), float(e.hp) / float(e.max_hp), Color("df7060"))
+	if e.burn > 0.0: draw_circle(p + Vector2(0, -24), 5, Color("ff914b"))
+	if e.slow > 0.0: draw_arc(p, 25, 0, TAU, 24, Color("79deeb"), 3.0)
+
+func _draw_enemy_sprite(asset_id: String, center: Vector2, box: Vector2) -> void:
+	if not artwork.has(asset_id): return
+	var texture := artwork[asset_id] as Texture2D
+	if texture == null: return
+	var native := texture.get_size()
+	var source := Rect2(Vector2.ZERO, native)
+	if asset_id == "enemy_goblin": source.size.x = native.x * 0.5
+	elif asset_id == "enemy_hound": source.size.x = native.x * 0.49
+	var scale := minf(box.x / source.size.x, box.y / source.size.y)
+	var dest_size := source.size * scale
+	draw_texture_rect_region(texture, Rect2(center - dest_size * 0.5, dest_size), source, Color.WHITE)
+
+func _draw_tower_mobile(t: Dictionary) -> void:
+	var p: Vector2 = t.pos
+	if selected_entity == t.id: draw_arc(p, 55, 0, TAU, 32, Color("fff0a5"), 3.0)
+	var art_id: String = TOWER_EVO_ART[t.kind] if t.level >= 3 else TOWER_ART[t.kind]
+	_draw_asset(art_id, p + Vector2(0, -15), Vector2(112, 112))
+	_draw_text(p + Vector2(0, 47), "★".repeat(t.level), 12, Color("f5dd87"), HORIZONTAL_ALIGNMENT_CENTER)
+	if t.hp < t.max_hp: _draw_bar(Rect2(p.x - 26, p.y - 40, 52, 6), t.hp / t.max_hp, Color("75d091"))
+
+func _draw_tower_actions_mobile() -> void:
+	_draw_panel(Rect2(16, 964, 688, 82), Color("17252c"))
+	var tower := _tower_by_id(selected_entity)
+	if tower.is_empty():
+		var hint := "Chọn tháp bên dưới, rồi chạm một vòng trống." if selected_tower < 0 else "%s đã chọn  •  chạm ô trống để triệu hồi." % TOWER_NAMES_MOBILE[selected_tower]
+		_draw_text(Vector2(32, 1012), hint, 17, Color("e6d5b8"))
+	else:
+		_draw_text(Vector2(28, 997), "%s  •  Cấp %d" % [TOWER_NAMES_MOBILE[tower.kind], tower.level], 16, Color("f3d9a2"))
+		_draw_text(Vector2(28, 1023), "Chọn Nâng cấp hoặc Bán", 14, Color("9cadaa"))
+		_draw_button(Rect2(390, 979, 142, 55), "NÂNG", Color("627955"))
+		_draw_button(Rect2(548, 979, 144, 55), "BÁN", Color("725344"))
+
+func _draw_shop_mobile() -> void:
+	_draw_panel(Rect2(8, 1054, 704, 274), Color("17252c"))
+	_draw_text(Vector2(22, 1077), "TRIỆU HỒI THÁP", 17, Color("edcf9d"))
+	for i in range(9):
+		var col := i % 3
+		var row := int(i / 3)
+		var x := 12.0 + float(col) * 236.0
+		var y := 1085.0 + float(row) * 80.0
+		var rect := Rect2(x, y, 224, 72)
+		_draw_panel(rect, Color("3a4a4a") if selected_tower == i else Color("26373b"))
+		_draw_asset(TOWER_ART[i], Vector2(x + 37, y + 37), Vector2(58, 58))
+		_draw_text(Vector2(x + 70, y + 31), TOWER_NAMES_MOBILE[i], 16, Color("f1eee1"))
+		_draw_text(Vector2(x + 70, y + 53), "%d Mana" % TOWER_COSTS[i], 15, Color("8ed4c0"))
+
+func _draw_skills_mobile() -> void:
+	_draw_text(Vector2(20, 1369), "KỸ NĂNG", 17, Color("edcf9d"))
+	for i in range(8):
+		var col := i % 4
+		var row := int(i / 4)
+		var x := 8.0 + float(col) * 178.0
+		var y := 1379.0 + float(row) * 67.0
+		var rect := Rect2(x, y, 170, 61)
+		_draw_panel(rect, Color("313b43") if selected_skill == i else Color("253239"))
+		_draw_card(SKILL_IDS[i], Rect2(x + 5, y + 6, 50, 49))
+		_draw_text(Vector2(x + 61, y + 28), SKILL_NAMES[i], 15, Color("eee5d6"))
+		var label := "%d M" % SKILL_COSTS[i] if cooldowns[i] <= 0.0 else "%.0fs" % cooldowns[i]
+		_draw_text(Vector2(x + 61, y + 49), label, 14, Color("90d3c6"))
+
+func _draw_modal_mobile(title: String, body: String, button: String) -> void:
+	draw_rect(Rect2(0, 0, 720, 1560), Color(0.02, 0.04, 0.05, 0.82))
+	_draw_panel(Rect2(58, 588, 604, 352), Color("1c2d34"))
+	_draw_asset("banner_victory" if victory else "banner_defeat", Vector2(360, 674), Vector2(360, 92))
+	_draw_text(Vector2(360, 766), title, 32, Color("f0ce92"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(360, 809), body, 17, Color("d4ded7"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_button(Rect2(128, 846, 464, 66), button, Color("ad653d"))
 
 func _draw_title() -> void:
 	_draw_backdrop()
@@ -290,9 +476,12 @@ func _draw_asset(asset_id: String, center: Vector2, box: Vector2, rotation := 0.
 	var texture := artwork[asset_id] as Texture2D
 	if texture == null: return
 	var native := texture.get_size()
-	var scale := minf(box.x / native.x, box.y / native.y)
+	var source := Rect2(Vector2.ZERO, native)
+	if asset_id == "tower_pyromancer": source.size.x = native.x * 0.4
+	elif asset_id == "tower_ninja": source.size.x = native.x * 0.48
+	var scale := minf(box.x / source.size.x, box.y / source.size.y)
 	draw_set_transform(center, rotation, Vector2(scale, scale))
-	draw_texture_rect(texture, Rect2(-native * 0.5, native), false, modulate)
+	draw_texture_rect_region(texture, Rect2(-source.size * 0.5, source.size), source, modulate)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_effect(f: Dictionary) -> void:
@@ -345,10 +534,14 @@ func _draw_panel(rect: Rect2, color: Color) -> void:
 
 func _draw_button(rect: Rect2, label: String, color: Color, disabled := false) -> void:
 	_draw_panel(rect, color.darkened(0.45) if disabled else color)
-	_draw_text(rect.get_center() + Vector2(0, 5), label, 13, Color("f6ebd9"), HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(rect.get_center() + Vector2(0, 7), label, 20, Color("f6ebd9"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_text(pos: Vector2, text: String, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(ui_font, pos, text, align, -1, size, color)
+	var text_pos := pos
+	var text_width := ui_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if align == HORIZONTAL_ALIGNMENT_CENTER: text_pos.x -= text_width * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT: text_pos.x -= text_width
+	draw_string(ui_font, text_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func _draw_bar(rect: Rect2, ratio: float, color: Color) -> void:
 	draw_rect(rect, Color("283337"))
@@ -369,46 +562,75 @@ func _gui_input(event: InputEvent) -> void:
 
 func _handle_tap(p: Vector2) -> void:
 	if mode == "title":
-		if Rect2(450, 530, 380, 100).has_point(p): _start_game()
-		queue_redraw(); return
+		if Rect2(80, 1370, 560, 94).has_point(p): _start_game()
+		queue_redraw()
+		return
 	if ended:
-		if Rect2(475, 380, 330, 75).has_point(p): _start_game()
-		queue_redraw(); return
+		if Rect2(128, 846, 464, 66).has_point(p): _start_game()
+		queue_redraw()
+		return
 	if paused:
-		if Rect2(475, 380, 330, 75).has_point(p): paused = false
-		queue_redraw(); return
-	if Rect2(1190, 10, 85, 60).has_point(p): paused = true; queue_redraw(); return
-	if Rect2(1005, 10, 195, 65).has_point(p): _start_wave(); queue_redraw(); return
-	if p.y >= 649 and p.x < 1260:
-		var skill := clampi(int(p.x / 155.0), 0, 7)
-		if cooldowns[skill] <= 0 and mana >= SKILL_COSTS[skill]:
-			selected_skill = skill; selected_tower = -1
-			message = "Chạm chiến trường để dùng %s." % SKILL_NAMES[skill]; message_clock = 2.2
+		if Rect2(128, 846, 464, 66).has_point(p): paused = false
+		queue_redraw()
+		return
+	if Rect2(620, 22, 78, 62).has_point(p):
+		paused = true
+		queue_redraw()
+		return
+	if Rect2(352, 27, 210, 52).has_point(p) and not wave_active and wave < max_waves:
+		_start_wave()
+		queue_redraw()
+		return
+	if Rect2(390, 979, 142, 55).has_point(p):
+		_upgrade_selected()
+		queue_redraw()
+		return
+	if Rect2(548, 979, 144, 55).has_point(p):
+		_sell_selected()
+		queue_redraw()
+		return
+	if p.y >= 1379 and p.y < 1508 and p.x < 720:
+		var col := clampi(int(p.x / 178.0), 0, 3)
+		var row := clampi(int((p.y - 1379.0) / 67.0), 0, 1)
+		var skill := row * 4 + col
+		if cooldowns[skill] <= 0.0 and mana >= SKILL_COSTS[skill]:
+			selected_skill = skill
+			selected_tower = -1
+			selected_entity = -1
+			message = "Chạm chiến trường để dùng %s." % SKILL_NAMES[skill]
+			message_clock = 2.2
 		else:
-			message = "Chưa đủ Mana hoặc kỹ năng đang hồi."; message_clock = 2.2
-		queue_redraw(); return
-	if p.x >= 960 and p.y >= 119 and p.y < 455:
-		var col := clampi(int((p.x - 966) / 101.0), 0, 2)
-		var row := clampi(int((p.y - 119) / 112.0), 0, 2)
-		selected_tower = row * 3 + col; selected_skill = -1; selected_entity = -1
-		message = "%s • %d Mana. Chọn một ô trên chiến trường." % [TOWER_NAMES[selected_tower], TOWER_COSTS[selected_tower]]; message_clock = 2.8
-		queue_redraw(); return
-	if p.x >= 960 and Rect2(968, 492, 140, 42).has_point(p): _upgrade_selected(); queue_redraw(); return
-	if p.x >= 960 and Rect2(1115, 492, 144, 42).has_point(p): _sell_selected(); queue_redraw(); return
-	if p.x < 945 and p.y >= 170 and p.y <= 530:
-		if selected_skill >= 0: _cast_skill(selected_skill, p); selected_skill = -1; queue_redraw(); return
+			message = "Chưa đủ Mana hoặc kỹ năng đang hồi."
+			message_clock = 2.2
+		queue_redraw()
+		return
+	if p.y >= 1085 and p.y < 1328 and p.x < 720:
+		var col := clampi(int((p.x - 12.0) / 236.0), 0, 2)
+		var row := clampi(int((p.y - 1085.0) / 80.0), 0, 2)
+		selected_tower = row * 3 + col
+		selected_skill = -1
+		selected_entity = -1
+		message = "%s đã chọn. Chạm một ô trống để triệu hồi." % TOWER_NAMES_MOBILE[selected_tower]
+		message_clock = 2.8
+		queue_redraw()
+		return
+	if p.x >= BOARD_LEFT and p.x <= BOARD_RIGHT and p.y >= BOARD_TOP and p.y <= BOARD_BOTTOM:
+		if selected_skill >= 0:
+			_cast_skill(selected_skill, p)
+			selected_skill = -1
+			queue_redraw()
+			return
 		var cell := _cell_from_point(p)
 		if cell.x >= 0:
 			var pos := Vector2(LANES[cell.x], ROWS[cell.y])
 			var existing := _tower_at(pos)
-			if not existing.is_empty():
-				selected_entity = existing.id
-				if selected_tower >= 0:
-					_place_tower(cell.x, cell.y)
-				else:
-					selected_tower = -1
-			else:
+			if existing.is_empty():
 				_place_tower(cell.x, cell.y)
+			else:
+				selected_entity = existing.id
+				selected_tower = -1
+				message = "%s • Cấp %d" % [TOWER_NAMES_MOBILE[existing.kind], existing.level]
+				message_clock = 2.0
 			queue_redraw()
 
 func _start_game() -> void:
@@ -416,7 +638,15 @@ func _start_game() -> void:
 	wall_hp = 100.0; mana = 130.0; rush = 0.0; selected_tower = -1; selected_skill = -1; selected_entity = -1
 	enemies.clear(); towers.clear(); shots.clear(); fields.clear(); vfx.clear(); spawn_queue.clear(); wave_kills = 0; next_id = 1
 	drop_cycle = 0; rush_ready_played = false
-	cooldowns.fill(0.0); wave_active = false; message = "Chọn tháp bên phải, rồi chạm một ô trống."; message_clock = 5.0
+	cooldowns.fill(0.0); wave_active = false; message = "Đợt đầu đang tới. Thêm tháp và dùng kỹ năng để sống sót."; message_clock = 4.0
+	_seed_tower(0, 0, 2)
+	_seed_tower(1, 2, 1)
+	_seed_tower(5, 3, 2)
+	_start_wave()
+
+func _seed_tower(kind: int, lane: int, row: int) -> void:
+	var pos := Vector2(LANES[lane], ROWS[row])
+	towers.append({"id":_id(), "kind":kind, "pos":pos, "lane":lane, "row":row, "hp":130.0, "max_hp":130.0, "level":1, "cool":0.4, "prod":2.0, "shield":0.0})
 
 func _start_wave() -> void:
 	if wave_active or ended or paused or wave >= max_waves: return
@@ -457,10 +687,10 @@ func _spawn_enemy(kind: String, lane: int, boss: bool) -> void:
 		"wasp": hp *= 0.65; speed *= 1.35; color = Color("78bdcf")
 		"bomber": hp *= 0.9; speed *= 1.05; damage = 24.0; color = Color("e0a356")
 	if boss: hp = 950.0 + wave * 180.0; speed = 20.0; damage = 20.0; color = Color("d44f46")
-	var spawn_pos := Vector2(LANES[lane], 90.0)
+	var spawn_pos := Vector2(LANES[lane], 178.0)
 	enemies.append({"id": _id(), "kind": kind, "lane": lane, "pos": spawn_pos, "hp": hp, "max_hp": hp, "speed": speed, "damage": damage, "cool": 0.0, "slow": 0.0, "burn": 0.0, "burn_clock": 0.0, "boss": boss, "color": color})
 	if boss:
-		_spawn_vfx("banner_boss_warning", Vector2(640, 132), 1.8, Vector2(420, 104))
+		_spawn_vfx("banner_boss_warning", Vector2(360, 218), 1.8, Vector2(420, 104))
 		_spawn_enemy_attack({"kind": kind, "boss": true}, spawn_pos + Vector2(0, 34), "hit")
 
 func _update_towers(dt: float) -> void:
@@ -507,10 +737,10 @@ func _update_towers(dt: float) -> void:
 func _update_hero(dt: float) -> void:
 	hero_clock -= dt
 	if hero_clock > 0: return
-	var target := _nearest_enemy(Vector2(465, 520), 570.0)
+	var target := _nearest_enemy(HERO_POS, 740.0)
 	if target.is_empty(): return
-	_spawn_projectile_cast(-1, Vector2(470, 520))
-	shots.append({"pos":Vector2(470, 520), "target":target.id, "dir":Vector2.RIGHT, "speed":500.0, "damage":20.0, "kind":-1, "color":Color("ffdc83"), "time":1.2, "anim":str(SHOT_ANIM_IDS.get(-1, ""))})
+	_spawn_projectile_cast(-1, HERO_POS)
+	shots.append({"pos":HERO_POS, "target":target.id, "dir":Vector2.UP, "speed":500.0, "damage":20.0, "kind":-1, "color":Color("ffdc83"), "time":1.5, "anim":str(SHOT_ANIM_IDS.get(-1, ""))})
 	hero_clock = 0.58
 
 func _update_shots(dt: float) -> void:
@@ -567,10 +797,10 @@ func _update_enemies(dt: float) -> void:
 		else:
 			var speed: float = e.speed * (0.55 if e.slow > 0.0 else 1.0)
 			e.pos.y += speed * dt
-			if e.pos.y >= 540.0:
+			if e.pos.y >= WALL_Y:
 				wall_hp = maxf(0.0, wall_hp - e.damage)
 				if e.kind == "bomber": wall_hp = maxf(0.0, wall_hp - 12.0)
-				_spawn_enemy_attack(e, Vector2(464, 550), "wall")
+				_spawn_enemy_attack(e, Vector2(360, WALL_Y), "wall")
 				e.hp = 0.0
 		if e.hp <= 0.0:
 			if not e.has("death_fx"):
@@ -578,17 +808,17 @@ func _update_enemies(dt: float) -> void:
 				_spawn_death_sequence(e.pos, 1.0 if not e.boss else 1.4, Vector2(100, 78) if not e.boss else Vector2(155, 120))
 				_spawn_vfx(DROP_ART[drop_cycle % DROP_ART.size()], e.pos + Vector2(10, 16), 0.9, Vector2(34, 34))
 				drop_cycle += 1
-			if e.pos.y < 540.0:
-				mana += 4.0
-				var previous_rush := rush
-				rush = minf(100.0, rush + 5.0)
-				if previous_rush < 75.0 and rush >= 75.0 and not rush_ready_played:
-					_play_sfx("rush", -5.0, 700)
-					rush_ready_played = true
-				wave_kills += 1
+				if e.pos.y < WALL_Y:
+					mana += 4.0
+					var previous_rush := rush
+					rush = minf(100.0, rush + 5.0)
+					if previous_rush < 75.0 and rush >= 75.0 and not rush_ready_played:
+						_play_sfx("rush", -5.0, 700)
+						rush_ready_played = true
+					wave_kills += 1
 		if wall_hp <= 0.0 and not ended:
 			ended = true; victory = false; wave_active = false; message = "Tường thành đã sụp đổ."; message_clock = 10.0
-			_spawn_vfx("banner_defeat", Vector2(640, 300), 2.2, Vector2(360, 112))
+			_spawn_vfx("banner_defeat", Vector2(360, 670), 2.2, Vector2(360, 112))
 			_play_sfx("defeat", -4.0, 1000)
 	enemies = enemies.filter(func(e): return e.hp > 0.0)
 	for t in towers:
@@ -628,7 +858,7 @@ func _cast_skill(skill: int, p: Vector2) -> void:
 		if skill == 3: t.shield = 8.0; fields.append({"type":"shield", "pos":t.pos, "radius":35.0, "time":8.0, "duration":8.0, "color":Color("76dff0")})
 		else: fields.append({"type":"fire_spin", "pos":t.pos, "radius":90.0, "time":6.0, "duration":6.0, "tick":0.0, "color":Color("ff773c")})
 	elif skill == 4:
-		fields.append({"type":"snowball", "pos":Vector2(p.x, 570.0), "radius":45.0, "time":2.3, "duration":2.3, "color":Color("bdeefa")})
+		fields.append({"type":"snowball", "pos":Vector2(p.x, WALL_Y - 18.0), "radius":45.0, "time":2.3, "duration":2.3, "color":Color("bdeefa")})
 	elif skill == 0:
 		for e in enemies:
 			if e.pos.distance_to(p) < 155.0: e.hp -= 120.0
@@ -684,11 +914,11 @@ func _upgrade_selected() -> void:
 
 func _sell_selected() -> void:
 	for i in range(towers.size()):
-			if towers[i].id == selected_entity:
-				mana += int(TOWER_COSTS[towers[i].kind] * 0.45)
-				_spawn_vfx("fx_snowball_climax", towers[i].pos, 0.65, Vector2(72, 60))
-				_play_sfx("sell", -6.0, 180)
-				towers.remove_at(i); selected_entity = -1; message = "Đã thu hồi tháp."; message_clock = 2.0; return
+		if towers[i].id == selected_entity:
+			mana += int(TOWER_COSTS[towers[i].kind] * 0.45)
+			_spawn_vfx("fx_snowball_climax", towers[i].pos, 0.65, Vector2(72, 60))
+			_play_sfx("sell", -6.0, 180)
+			towers.remove_at(i); selected_entity = -1; message = "Đã thu hồi tháp."; message_clock = 2.0; return
 
 func _damage_enemy(id: int, amount: float, _type: String) -> void:
 	var e := _enemy_by_id(id)
@@ -800,7 +1030,7 @@ func _cell_from_point(p: Vector2) -> Vector2i:
 		var d := absf(p.x - LANES[i]); if d < dx: dx = d; lane = i
 	for i in range(3):
 		var d := absf(p.y - ROWS[i]); if d < dy: dy = d; row = i
-	return Vector2i(lane, row) if dx < 45 and dy < 43 else Vector2i(-1, -1)
+	return Vector2i(lane, row) if dx < 78 and dy < 76 else Vector2i(-1, -1)
 
 func _id() -> int:
 	var out := next_id; next_id += 1; return out

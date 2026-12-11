@@ -4,6 +4,10 @@
 
 The source artwork is the 10 PNG sheets in `assets/wasteland/sheets/`. `tools/extract_punko_assets.py` crops the supplied pixels into `assets/wasteland/runtime/` and never edits the originals. The runtime set contains 73 static cutouts and 108 phase frames. Crops preserve each source aspect ratio; the game renderer fits each texture inside its display box without stretching it. Panel backgrounds are removed with a local flood fill.
 
+The portrait renderer crops the displayed source region of the wide goblin and hound cutouts and selects one supplied pose from the composite Pyromancer and Ninja tower cutouts. These are draw-time source rectangles; the PNGs and original sheets remain unchanged.
+
+`assets/wasteland/runtime/manifest.json` records the runtime PNG filenames. The Web renderer reads this manifest and loads each resource by path instead of enumerating `res://` at runtime; this keeps extracted sprites available in exported browser builds.
+
 ## Existing static art
 
 | Game art | Runtime cutout | Source sheet |
@@ -48,4 +52,8 @@ The older static cutouts for towers, enemies, bosses, cards, and the original fo
 | Skills | `skill_fireball`, `skill_lightning`, `skill_freeze`, `skill_shield`, `skill_snowball`, `skill_arrow`, `skill_fire_spin`, `skill_molotov` | Skill Cast frame. |
 | Combat and round state | `hit`, `death`, `boss`, `wall`, `wave`, `victory`, `defeat`, `rush` | Projectile/attack Climax, death Impact, boss arrival/attack, wall impact, wave start, match result, and Rush-ready threshold. |
 
-The game calls `Sfx.play_custom()` on the existing SFX autoload. That reuses its fixed eight-player `AudioStreamPlayer` pool and `SFX` bus, applies per-cue dB levels, and enforces cue cooldowns plus same-frame deduplication. Audio streams are loaded once when the game scene is ready; no player nodes are created per event.
+The shared project calls `Sfx.play_custom()` on its existing SFX autoload. The standalone Web export created by `scripts/build_wasteland_web.sh` uses `scripts/wasteland/sfx_pool.gd`, a dedicated eight-player `AudioStreamPlayer` pool and `SFX` bus with a volume control, per-cue cooldowns, and same-frame deduplication. Audio streams are loaded once when the game scene is ready; no player nodes are created per event.
+
+## Web export
+
+Run `scripts/build_wasteland_web.sh` to build the isolated portrait scene into `play/`. The builder includes only the Wasteland scene, its cards/fonts/runtime art and OGG cues, plus its SFX pool; it does not export unrelated project autoloads. This avoids missing-resource/parse failures caused by the root Web preset's scene-only export filter while leaving the shared project configuration intact.
