@@ -2,7 +2,7 @@
 
 ## Source and extraction
 
-The source artwork is the 10 PNG sheets in `assets/wasteland/sheets/`. `tools/extract_punko_assets.py` crops the supplied pixels into `assets/wasteland/runtime/` and never edits the originals. The runtime set contains 73 static cutouts and 108 phase frames. Crops preserve each source aspect ratio; the game renderer fits each texture inside its display box without stretching it. Panel backgrounds are removed with a local flood fill.
+The source artwork is the 10 PNG sheets in `assets/wasteland/sheets/`. `tools/extract_punko_assets.py` crops the supplied pixels into `assets/wasteland/runtime/` and never edits the originals. The runtime set contains 74 static cutouts and 108 phase frames. Crops preserve each source aspect ratio; the game renderer fits each texture inside its display box without stretching it. Panel backgrounds are removed with a local flood fill.
 
 The portrait renderer crops the displayed source region of the wide goblin and hound cutouts and selects one supplied pose from the composite Pyromancer and Ninja tower cutouts. These are draw-time source rectangles; the PNGs and original sheets remain unchanged.
 
@@ -18,6 +18,13 @@ The portrait renderer crops the displayed source region of the wide goblin and h
 | Mecha Colossus, Wasteland Warlord, Pharaoh Tomb Colossus, Kraken Mecha-Leviathan | `boss_*.png` | `02_model_sprite_sheet_part1.png` and `03_model_sprite_sheet_part2.png` |
 | Hero bolt, cannon blast, iron slam, fireball, lightning, ice shard, shuriken, dark void, cleric heal | `projectile_*.png` | `07_projectiles_attack_vfx.png` |
 | Eight skill cards | `skill_*.png` | `03_model_sprite_sheet_part2.png` |
+| Main-menu key art | `title_key_art.png` | Aspect-preserving crop of `01_title_key_art.png` |
+
+## Current mobile gameplay revision
+
+The portrait prototype no longer draws raised circular tower pads. A new run starts with one Cannon; summon cards are paged three at a time, and a selected tower can be placed directly at a valid point on the flat grass deployment area, subject to spacing and Mana. Spell cards are paged four at a time. Clearing a wave opens a choice of one of three active upgrades (for example, tower damage/speed, Mana, wall repair, cooldown recovery, or tower durability) before play resumes. Tower bodies receive only slight procedural bob and a very short firing recoil/flash as visual feedback.
+
+Important asset limit: every supplied tower model is a single static pose (with a separate evolved-level illustration). The source sheets do not contain tower-specific idle/attack frame sequences or rigs, so those bodies are not frame-by-frame animated. The recoil/flash is procedural feedback, not a substitute for authored animation. Request tower idle/attack sprites or animation rigs if full body animation is required. The current prototype borrows the survival-TD loop and mobile card/spell structure, but it is not a faithful replica of Punko's complete production UI or systems.
 
 ## Frame-sequence mapping
 

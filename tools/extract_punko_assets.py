@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import deque
 from pathlib import Path
+import json
 import math
 
 from PIL import Image
@@ -14,6 +15,7 @@ RUNTIME = ROOT / 'assets/wasteland/runtime'
 # character portraits, and compatibility; the animation tables below add the
 # individual frames used by the Wasteland renderer.
 ASSETS: dict[str, tuple[str, tuple[int, int, int, int]]] = {
+    'title_key_art': ('01_title_key_art.png', (0, 0, 2720, 1530)),
     'hero_idle': ('02_model_sprite_sheet_part1.png', (95, 300, 325, 610)),
     'fortress_wall': ('02_model_sprite_sheet_part1.png', (1430, 300, 2030, 610)),
     'boss_mecha_colossus': ('02_model_sprite_sheet_part1.png', (2180, 300, 2620, 850)),
@@ -220,8 +222,14 @@ def main() -> None:
         with Image.open(source) as image:
             if box[0] < 0 or box[1] < 0 or box[2] > image.width or box[3] > image.height:
                 raise SystemExit(f'crop is outside {sheet_name}: {name} {box} vs {image.size}')
-            cutout = _background_mask(image.crop(box))
+            crop = image.crop(box)
+            if name == 'title_key_art':
+                cutout = crop.convert('RGBA').resize((1360, 765), Image.Resampling.LANCZOS)
+            else:
+                cutout = _background_mask(crop)
             cutout.save(RUNTIME / f'{name}.png', optimize=True)
+    manifest = sorted(path.name for path in RUNTIME.glob('*.png'))
+    (RUNTIME / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print(f'used {len(source_sheets)} tracked source sheets without modifying them')
     print(f'created {len(ASSETS)} static cutouts and {len(ANIMATION_CROPS)} animation frames')
 
